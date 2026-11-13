@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seguimiento y notificaciones | Sistema ESPE</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="registro.html" aria-label="Sistema ESPE, inicio">
+        <div class="brand-mark" aria-hidden="true">E</div>
+        <div>
+          <div class="brand-name">ESPE</div>
+          <div class="brand-caption">Universidad de las Fuerzas Armadas</div>
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="system-name">SISTEMA DE GESTIÓN DE OBJETOS<br>PERDIDOS Y ENCONTRADOS - ESPE</div>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="registro.html">⌂ Inicio</a>
+        <a href="busqueda.html">⌕ Buscar</a>
+        <a href="registro.html">＋ Registrar</a>
+        <a class="active" href="seguimiento.html">◉ Seguimiento</a>
+        <a href="gestion.html">Panel de seguridad</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page page-wide">
+    <h1 class="page-heading"><span class="heading-icon" aria-hidden="true">◌</span> SEGUIMIENTO Y NOTIFICACIONES</h1>
+
+    <div class="dashboard-grid">
+      <section class="panel">
+        <h2 class="section-title">▣ REPORTES EN PROGRESO</h2>
+
+        <div class="report-list">
+          <div class="report-item">
+            <div class="report-main">
+              <strong>#REP-2041</strong>
+              <span>Objeto encontrado · Laptop Dell</span>
+            </div>
+            <span class="status success">Activo</span>
+          </div>
+
+          <div class="report-item">
+            <div class="report-main">
+              <strong>#REP-2038</strong>
+              <span>Objeto perdido · Mochila negra</span>
+            </div>
+            <span class="status warning">En revisión</span>
+          </div>
+
+          <div class="report-item">
+            <div class="report-main">
+              <strong>#REP-2055</strong>
+              <span>Reclamación · Celular Samsung</span>
+            </div>
+            <span class="status info">Coincidencia</span>
+          </div>
+        </div>
+
+        <div class="timeline-block">
+          <h3 class="mini-title">Cronología del caso</h3>
+          <ul class="timeline">
+            <li class="done">Registro del reporte</li>
+            <li class="done">Validación automática</li>
+            <li class="current">Coincidencia detectada</li>
+            <li>Revisión de evidencia</li>
+            <li>Cierre y entrega</li>
+          </ul>
+        </div>
+      </section>
+
+      <aside class="panel notifications-panel">
+        <h2 class="section-title">🔔 NOTIFICACIONES</h2>
+
+        <div class="notification-item">
+          <div class="icon-badge green">✓</div>
+          <div>
+            <strong>Verificación completada</strong>
+            <p>Su cuenta fue verificada correctamente.</p>
+            <small>Hace 12 minutos</small>
+          </div>
+        </div>
+
+        <div class="notification-item">
+          <div class="icon-badge amber">!</div>
+          <div>
+            <strong>Coincidencia encontrada</strong>
+            <p>Se ha detectado un posible objeto relacionado con su reporte.</p>
+            <small>Hace 1 hora</small>
+          </div>
+        </div>
+
+        <div class="notification-item">
+          <div class="icon-badge blue">◔</div>
+          <div>
+            <strong>Revisión pendiente</strong>
+            <p>El personal de seguridad requiere evidencia adicional.</p>
+            <small>Hace 3 horas</small>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+</body>
+</html>

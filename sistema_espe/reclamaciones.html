@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentación de reclamaciones | Sistema ESPE</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="registro.html" aria-label="Sistema ESPE, inicio">
+        <div class="brand-mark" aria-hidden="true">E</div>
+        <div>
+          <div class="brand-name">ESPE</div>
+          <div class="brand-caption">Universidad de las Fuerzas Armadas</div>
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="system-name">SISTEMA DE GESTIÓN DE OBJETOS<br>PERDIDOS Y ENCONTRADOS - ESPE</div>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="registro.html">⌂ Inicio</a>
+        <a href="busqueda.html">⌕ Buscar</a>
+        <a href="registro.html">＋ Registrar</a>
+        <a class="active" href="reclamaciones.html">⚑ Reclamación</a>
+        <a href="gestion.html">Panel de seguridad</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <h1 class="page-heading"><span class="heading-icon" aria-hidden="true">⚑</span> PRESENTACIÓN DE RECLAMACIONES</h1>
+
+    <div class="claim-grid">
+      <section class="panel">
+        <h2 class="section-title">▣ DETALLE DEL OBJETO</h2>
+        <div class="item-highlight">
+          <div class="thumb-item">L</div>
+          <div>
+            <div class="meta-row"><span class="meta-id">OBJ-2041</span> <span class="status success">Disponible</span></div>
+            <h3>Laptop Dell Latitude 5410</h3>
+            <p>Equipo con funda gris, cargador original y etiqueta de laboratorio.</p>
+          </div>
+        </div>
+
+        <form action="#" method="post">
+          <div class="form-grid">
+            <label class="field-label" for="motivo">Motivo de la reclamación:</label>
+            <div class="field">
+              <select id="motivo">
+                <option>Identifico el equipo como propio</option>
+                <option>Solicito revisión por coincidencia parcial</option>
+                <option>Requiero corroboración de serial</option>
+              </select>
+            </div>
+
+            <label class="field-label" for="descripcion-reclamo">Descripción de la evidencia:</label>
+            <div class="field">
+              <textarea id="descripcion-reclamo">El equipo tiene un sticker con mi nombre y la funda presenta una pequeña marca de desgaste en la esquina superior derecha.</textarea>
+            </div>
+
+            <label class="field-label" for="evidencia">Adjuntar información privada:</label>
+            <div class="field">
+              <input id="evidencia" type="file" accept="image/*,.pdf">
+            </div>
+
+            <label class="field-label" for="documento">Número de serie o identificador:</label>
+            <div class="field"><input id="documento" type="text" value="DL5410-89P4Q"></div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary">✕ Cancelar</button>
+            <button type="submit" class="btn btn-primary">✓ Enviar solicitud</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="panel">
+        <h2 class="section-title">▣ ESTADO DE REVISIÓN</h2>
+        <div class="claim-status-box">
+          <div class="status-row">
+            <strong>Estado:</strong>
+            <span class="status warning">En evaluación</span>
+          </div>
+
+          <ul class="checklist">
+            <li>✓ Cuenta verificada</li>
+            <li>✓ Evidencia adjuntada</li>
+            <li>◌ Esperando revisión presencial</li>
+            <li>◌ Revisión por seguridad</li>
+          </ul>
+
+          <div class="timeline-block compact">
+            <h3 class="mini-title">Historial</h3>
+            <ul class="timeline small">
+              <li class="done">Solicitud enviada</li>
+              <li class="done">Validación de identidad</li>
+              <li class="current">Evaluación del objeto</li>
+              <li>Entrega aprobada</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+</body>
+</html>

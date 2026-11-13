@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Búsqueda y consulta de objetos | Sistema ESPE</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="registro.html" aria-label="Sistema ESPE, inicio">
+        <div class="brand-mark" aria-hidden="true">E</div>
+        <div>
+          <div class="brand-name">ESPE</div>
+          <div class="brand-caption">Universidad de las Fuerzas Armadas</div>
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="system-name">SISTEMA DE GESTIÓN DE OBJETOS<br>PERDIDOS Y ENCONTRADOS - ESPE</div>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="registro.html">⌂ Inicio</a>
+        <a class="active" href="busqueda.html">⌕ Buscar objeto</a>
+        <a href="registro.html">＋ Registrar objeto</a>
+        <a href="cuentas.html">♙ Cuentas</a>
+        <a href="gestion.html">Panel de seguridad</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page page-wide">
+    <h1 class="page-heading"><span class="heading-icon" aria-hidden="true">⌕</span> BÚSQUEDA Y CONSULTA DE OBJETOS</h1>
+
+    <section class="search-layout">
+      <aside class="panel filter-panel">
+        <h2 class="section-title">▣ FILTROS DE BÚSQUEDA</h2>
+        <div class="filter-stack">
+          <div>
+            <label class="field-label" for="tipo">Tipo de reporte</label>
+            <div class="field">
+              <select id="tipo">
+                <option>Todos</option>
+                <option>Objeto perdido</option>
+                <option>Objeto encontrado</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="categoria">Categoría</label>
+            <div class="field">
+              <select id="categoria">
+                <option>Todas</option>
+                <option>Dispositivos electrónicos</option>
+                <option>Material académico</option>
+                <option>Prendas</option>
+                <option>Documentos</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="fecha">Fecha estimada</label>
+            <div class="field"><input id="fecha" type="date" value="2026-11-10"></div>
+          </div>
+
+          <div>
+            <label class="field-label" for="zona">Campus / zona</label>
+            <div class="field">
+              <select id="zona">
+                <option>Todos</option>
+                <option>Bloque A</option>
+                <option>Biblioteca</option>
+                <option>Laboratorios</option>
+                <option>Parqueaderos</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="palabra">Palabras clave</label>
+            <div class="field"><input id="palabra" type="text" placeholder="Ej.: mochila, laptop, celular"></div>
+          </div>
+
+          <button class="btn btn-primary" type="button">Aplicar filtros</button>
+        </div>
+      </aside>
+
+      <section class="results-column">
+        <div class="panel result-header-panel">
+          <div class="result-summary">
+            <h2 class="section-title">Resultados encontrados</h2>
+            <span class="status info">12 coincidencias</span>
+          </div>
+          <div class="search-inline">
+            <input type="search" value="Laptop" placeholder="Buscar por descripción">
+            <button class="btn btn-primary" type="button">⌕ Buscar</button>
+          </div>
+        </div>
+
+        <article class="panel result-card">
+          <div class="result-visual" aria-hidden="true">L</div>
+          <div class="result-body">
+            <div class="result-meta">
+              <span class="tag tag-green">Encontrado</span>
+              <span class="meta-id">OBJ-2041</span>
+            </div>
+            <h3>Laptop Dell Latitude 5410</h3>
+            <p>Equipo portátil con funda gris, teclado en español, identificado en laboratorio de sistemas durante la tarde.</p>
+            <div class="tags-row">
+              <span>Electrónica</span>
+              <span>Bloque A</span>
+              <span>08 nov 2026</span>
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="button">Ver detalle</button>
+        </article>
+
+        <article class="panel result-card">
+          <div class="result-visual alt" aria-hidden="true">M</div>
+          <div class="result-body">
+            <div class="result-meta">
+              <span class="tag tag-blue">Perdido</span>
+              <span class="meta-id">OBJ-2038</span>
+            </div>
+            <h3>Mochila negra con logo ESPE</h3>
+            <p>Se reportó la pérdida en la biblioteca; incluye cuaderno, cargador y USB azul.</p>
+            <div class="tags-row">
+              <span>Accesorios</span>
+              <span>Biblioteca</span>
+              <span>07 nov 2026</span>
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="button">Ver detalle</button>
+        </article>
+
+        <article class="panel result-card">
+          <div class="result-visual alt2" aria-hidden="true">C</div>
+          <div class="result-body">
+            <div class="result-meta">
+              <span class="tag tag-gold">Coincidencia</span>
+              <span class="meta-id">OBJ-2055</span>
+            </div>
+            <h3>Celular Samsung Galaxy A54</h3>
+            <p>El caso presenta coincidencia con funda transparente y protector; disponible para revisión.</p>
+            <div class="tags-row">
+              <span>Electrónica</span>
+              <span>Parqueadero</span>
+              <span>11 nov 2026</span>
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="button">Ver detalle</button>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+</body>
+</html>
