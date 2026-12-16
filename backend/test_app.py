@@ -282,6 +282,9 @@ class SistemaEspeTestCase(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("TEST_DATABASE_URL"), "TEST_DATABASE_URL is not configured")
 class PostgreSQLIntegrationTest(unittest.TestCase):
+    def auth_headers(self, token):
+        return {"Authorization": f"Bearer {token}"}
+
     @classmethod
     def setUpClass(cls):
         cls.original_database_url = app_module.DATABASE_URL
