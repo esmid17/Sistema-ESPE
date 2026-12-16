@@ -120,7 +120,7 @@
       body.append(metadata, title, description, tags);
       const link = document.createElement('a');
       link.className = 'btn btn-secondary';
-      link.href = `reclamaciones.html?id=${encodeURIComponent(report.id)}`;
+      link.href = `04-reclamaciones.html?id=${encodeURIComponent(report.id)}`;
       link.textContent = 'Ver detalle';
       article.append(visual, body, link);
       column.appendChild(article);
@@ -190,10 +190,10 @@
         saveSession(result);
         toast(`Sesión iniciada como ${result.user.nombre}.`);
         const destination = {
-          seguridad: 'gestion.html',
-          administrador: 'auditoria.html',
-          comunidad: 'registro.html'
-        }[result.user.rol] || 'registro.html';
+          seguridad: '06-gestion-seguridad.html',
+          administrador: '07-administracion-auditoria.html',
+          comunidad: '02-registro-objeto.html'
+        }[result.user.rol] || '02-registro-objeto.html';
         setTimeout(() => { location.href = destination; }, 700);
       } catch (error) {
         toast(error.message, 'error');
@@ -208,7 +208,7 @@
       const data = new FormData(form);
       if (!session()) {
         toast('Inicia sesión antes de registrar un reporte.', 'error');
-        setTimeout(() => { location.href = 'cuentas.html'; }, 800);
+        setTimeout(() => { location.href = '01-cuentas.html'; }, 800);
         return;
       }
       try {
@@ -225,7 +225,7 @@
           })
         });
         toast(`Reporte ${result.id} registrado correctamente.`);
-        setTimeout(() => { location.href = 'busqueda.html'; }, 700);
+        setTimeout(() => { location.href = '03-busqueda.html'; }, 700);
       } catch (error) {
         toast(error.message, 'error');
       }
@@ -239,7 +239,7 @@
       const current = session();
       if (!current) {
         toast('Inicia sesión antes de presentar una reclamación.', 'error');
-        setTimeout(() => { location.href = 'cuentas.html'; }, 800);
+        setTimeout(() => { location.href = '01-cuentas.html'; }, 800);
         return;
       }
       const reportId = new URLSearchParams(location.search).get('id');
@@ -276,7 +276,7 @@
           });
         }
         toast(`Reclamación ${claim.id} enviada correctamente.`);
-        setTimeout(() => { location.href = `seguimiento.html?id=${encodeURIComponent(reportId)}`; }, 700);
+        setTimeout(() => { location.href = `05-seguimiento.html?id=${encodeURIComponent(reportId)}`; }, 700);
       } catch (error) {
         toast(error.message, 'error');
       }
@@ -286,7 +286,7 @@
     if (form.matches('#tracking-search')) {
       event.preventDefault();
       const reportId = form.querySelector('input').value.trim();
-      if (reportId) location.href = `seguimiento.html?id=${encodeURIComponent(reportId)}`;
+      if (reportId) location.href = `05-seguimiento.html?id=${encodeURIComponent(reportId)}`;
       return;
     }
 

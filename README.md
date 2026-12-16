@@ -5,6 +5,14 @@
 - [Formalización del proyecto](<docs/FormalizacionProyecto_Grupo06.pdf>)
 - [Prompt de estimación](<docs/Promt Estimacion proyecto.pdf>)
 
+## Frontend y mockups
+
+- [`frontend/`](frontend): aplicación web (React + Vite) con las pantallas de cuentas, registro,
+  búsqueda, reclamaciones, seguimiento, panel de Seguridad y administración. Consulta su
+  [README](frontend/README.md) para ejecutarla en desarrollo.
+- [`mockups/`](mockups): prototipos HTML originales, numerados según el flujo del proceso y
+  vinculados a las secciones del documento de formalización.
+
 ## Backend de métricas Speckit / COCOMO II
 
 El backend expone una API para completar la configuración del proyecto, calificar los factores
@@ -92,7 +100,7 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-La aplicación web estará en `http://localhost:5000`; los microservicios en los puertos 5001–5003.
+La aplicación web (frontend compilado en la imagen) estará en `http://localhost:5000`; los microservicios en los puertos 5001–5003.
 PostgreSQL estará disponible en `localhost:5432` para clientes locales. La base PostgreSQL y las
 evidencias adjuntas persisten en volúmenes Docker. Los puertos se enlazan por defecto a
 `127.0.0.1`. Para detener los servicios conserva los datos con `docker compose down`;

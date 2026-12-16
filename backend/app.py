@@ -15,7 +15,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FRONTEND_DIR = os.path.join(BASE_DIR, "sistema_espe")
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend", "dist")
 DATA_DIR = os.path.join(BASE_DIR, "backend", "data")
 UPLOAD_DIR = os.path.join(DATA_DIR, "evidencias")
 DATABASE = os.environ.get("SQLITE_DATABASE", "").strip()
@@ -40,7 +40,7 @@ METRIC_PHASES = (
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
+app = Flask(__name__, static_folder=None)
 app.config.update(SECRET_KEY=os.environ.get("SECRET_KEY"), MAX_CONTENT_LENGTH=10 * 1024 * 1024)
 CORS(app, supports_credentials=True)
 
@@ -341,14 +341,25 @@ def require_auth(roles=None):
     return decorator
 
 
+def serve_frontend_index():
+    if not os.path.isfile(os.path.join(FRONTEND_DIR, "index.html")):
+        return jsonify(error="Frontend no compilado. Ejecuta 'npm run build' en la carpeta frontend."), 503
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+
 @app.route("/")
 def index():
-    return send_from_directory(FRONTEND_DIR, "registro.html")
+    return serve_frontend_index()
 
 
 @app.route("/<path:filename>")
 def frontend(filename):
-    return send_from_directory(FRONTEND_DIR, filename)
+    if filename == "api" or filename.startswith("api/"):
+        return jsonify(error="Recurso no encontrado"), 404
+    if os.path.isfile(os.path.join(FRONTEND_DIR, filename)):
+        return send_from_directory(FRONTEND_DIR, filename)
+    # Rutas del cliente (React Router): se responde con la aplicación de una sola página.
+    return serve_frontend_index()
 
 
 @app.post("/api/users/register")
