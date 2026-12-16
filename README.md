@@ -1,5 +1,52 @@
 "# Sistema ESPE
 
+## Estado actual
+
+El proyecto está levantado y listo para probarse localmente con Docker Compose:
+
+- Web y frontend compilado: http://localhost:5000
+- API principal y salud: http://localhost:5000/api/health
+- Microservicio de cuentas: http://localhost:5001
+- Microservicio de reportes: http://localhost:5002
+- Microservicio de reclamaciones/casos: http://localhost:5003
+- PostgreSQL: `127.0.0.1:55432` en esta ejecución local
+
+Está implementado el flujo completo de objetos perdidos y encontrados: registro e inicio de
+sesión, roles comunitario/seguridad/administrador, reportes y búsqueda, reclamaciones con
+evidencias privadas, revisión, custodia, entregas con acta, seguimiento, auditoría, categorías,
+indicadores y gestión de usuarios. También incluye API de métricas, sesiones SDD y estimación
+COCOMO II, con frontend React responsivo y separación entre el portal comunitario y el panel
+institucional.
+
+Las cuentas iniciales se crean al arrancar por primera vez. Sus correos son
+`admin@espe.edu.ec` y `seguridad@espe.edu.ec`; las contraseñas se leen exclusivamente de
+`.env`. Todas las cuentas creadas desde el registro público reciben inicialmente el rol
+`comunidad`.
+
+## Inicio rápido
+
+Si Docker Desktop ya está iniciado:
+
+```powershell
+docker compose up --build
+```
+
+Abre http://localhost:5000. Para volver a levantar los servicios ya construidos:
+
+```powershell
+docker compose up -d
+```
+
+Para detenerlos sin borrar la base ni las evidencias:
+
+```powershell
+docker compose down
+```
+
+Esta configuración usa `.env`, que está excluido de Git. No se debe compartir ni subir a
+repositorios. Si el puerto PostgreSQL `5432` está ocupado o bloqueado localmente,
+`POSTGRES_PORT` puede apuntar a otro puerto, como `55432`.
+
 ## Documentación del proyecto
 
 - [Formalización del proyecto](<docs/FormalizacionProyecto_Grupo06.pdf>)
@@ -101,8 +148,9 @@ docker compose up --build
 ```
 
 La aplicación web (frontend compilado en la imagen) estará en `http://localhost:5000`; los microservicios en los puertos 5001–5003.
-PostgreSQL estará disponible en `localhost:5432` para clientes locales. La base PostgreSQL y las
-evidencias adjuntas persisten en volúmenes Docker. Los puertos se enlazan por defecto a
+PostgreSQL estará disponible en el puerto configurado por `POSTGRES_PORT` (`5432` por defecto y
+`55432` en esta ejecución local). La base PostgreSQL y las evidencias adjuntas persisten en
+volúmenes Docker. Los puertos se enlazan por defecto a
 `127.0.0.1`. Para detener los servicios conserva los datos con `docker compose down`;
 `docker compose down -v` también elimina los datos persistidos.
 
