@@ -1,0 +1,4 @@
+tarea,completada,paralela,historia,seccion,descripcion,tipo,complejidad,puntos,clasificado_por,origen,eliminada
+T001,si,no,US1,Phase 1: Comportamiento implementado,"Validar el reporte y registrar motivo, descripción e identificador de reclamación.",logica,media,5,heuristica,plan,no
+T002,si,no,US1,Phase 1: Comportamiento implementado,Actualizar a revisión el estado de la reclamación y del reporte asociado.,logica,media,5,heuristica,plan,no
+T003,si,no,US1,Phase 1: Comportamiento implementado,Validar extensiones y guardar evidencias vinculadas a reclamaciones.,logica,media,5,heuristica,plan,no

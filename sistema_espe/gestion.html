@@ -28,73 +28,83 @@
     </div>
   </header>
 
-  <div class="topbar">
-    <strong>◆ Personal de Seguridad</strong>
-    <span>Custodia y entrega</span>
-    <span>▦ Panel operativo</span>
-  </div>
-
   <main class="page page-wide">
     <h1 class="page-heading"><span class="heading-icon" aria-hidden="true">⬟</span> PANEL DE CONTROL OPERATIVO — PERSONAL DE SEGURIDAD</h1>
 
-    <form action="#" method="get">
-      <section class="search-panel">
-        <label for="reclamo">Buscar reclamo / objeto por ID:</label>
-        <input id="reclamo" name="reclamo" type="search" value="#REC-2026-089" placeholder="#REC-2026-089">
+    <section class="data-card">
+      <h2 class="section-title">RECLAMACIONES RECIBIDAS</h2>
+      <form id="claim-search" class="search-panel">
+        <label for="reclamo">Buscar por código de reclamación u objeto:</label>
+        <input id="reclamo" name="reclamo" type="search" placeholder="REC-... u OBJ-...">
         <button class="btn btn-primary" type="submit">⌕ Buscar</button>
-      </section>
-    </form>
+      </form>
+      <div id="claims-list" class="report-list" aria-live="polite"></div>
+    </section>
 
     <section class="data-card">
-      <h2 class="section-title">▤ DETALLES DEL REPORTE Y CUSTODIA</h2>
+      <h2 class="section-title">▤ REPORTE Y PERSONA RECLAMANTE</h2>
       <div class="details-grid">
         <div class="detail-label">Código objeto:</div>
-        <div class="detail-value">OBJ-1042</div>
+        <div class="detail-value" id="claim-report-id">Selecciona una reclamación</div>
         <div class="detail-label">Categoría:</div>
-        <div class="detail-value">Electrónica (Laptop)</div>
-
-        <div class="detail-label">Ubicación bodega:</div>
-        <div class="detail-value">Estante B3 - Casillero 12</div>
-        <div class="detail-label">Estado actual:</div>
-        <div><span class="status">◷ En revisión de reclamo</span></div>
+        <div class="detail-value" id="claim-report-category">--</div>
+        <div class="detail-label">Objeto:</div>
+        <div class="detail-value" id="claim-report-title">--</div>
+        <div class="detail-label">Zona:</div>
+        <div class="detail-value" id="claim-report-zone">--</div>
+        <div class="detail-label">Reclamante:</div>
+        <div class="detail-value" id="claimant-name">--</div>
+        <div class="detail-label">Identificación:</div>
+        <div class="detail-value" id="claimant-id">--</div>
+        <div class="detail-label">Estado:</div>
+        <div class="detail-value" id="claim-state">--</div>
       </div>
     </section>
 
     <section class="data-card">
-      <h2 class="section-title">♙ VERIFICACIÓN DEL RECLAMANTE</h2>
-      <div class="form-grid">
-        <label class="field-label" for="nombres">Nombres completos:</label>
-        <div class="field"><input id="nombres" name="nombres" type="text" value="Juan Carlos Perez M."></div>
-
-        <label class="field-label" for="cedula">Cédula / carnet ESPE:</label>
-        <div class="field">
-          <input id="cedula" name="cedula" type="text" value="1723456789" aria-describedby="verificacion">
-          <div class="help-text" id="verificacion">✓ Verificado físicamente (dato de demostración)</div>
-        </div>
-      </div>
-      <div class="success-note" style="margin-top:18px">
-        <strong>✓ Prueba de propiedad presentada</strong>
-        Coincide exitosamente con el detalle privado ingresado en el sistema.
+      <h2 class="section-title">REVISIÓN DE LA RECLAMACIÓN</h2>
+      <p>Selecciona una reclamación y registra el resultado de la verificación.</p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" data-review-state="aprobada">Aprobar</button>
+        <button class="btn btn-danger" type="button" data-review-state="rechazada">Rechazar</button>
       </div>
     </section>
 
     <section class="data-card">
-      <h2 class="section-title">⬟ ACCIONES DE ENTREGA</h2>
-      <form action="#" method="post">
-        <div class="check-grid">
-          <label class="check-row"><input type="checkbox" name="identidad" checked> Confirmar verificación de identidad presencial</label>
-          <label class="check-row"><input type="checkbox" name="acta"> Firma digital del acta de recepción</label>
+      <h2 class="section-title">REGISTRAR CUSTODIA</h2>
+      <form id="custody-form">
+        <div class="form-grid">
+          <label class="field-label" for="custody-location">Ubicación en bodega:</label>
+          <div class="field"><input id="custody-location" name="ubicacion" type="text" required></div>
+          <label class="field-label" for="custody-custodian">Código del custodio:</label>
+          <div class="field"><input id="custody-custodian" name="custodio" type="text" required></div>
+          <label class="field-label" for="custody-notes">Observaciones:</label>
+          <div class="field"><textarea id="custody-notes" name="observaciones"></textarea></div>
         </div>
-        <label class="observations-label" for="observaciones">Observaciones:</label>
-        <textarea id="observaciones" name="observaciones">Se entrega equipo con cargador en perfecto estado.</textarea>
         <div class="form-actions">
-          <button class="btn btn-danger" type="button">✕ Denegar reclamo</button>
-          <button class="btn btn-primary" type="submit">✓ Registrar y cerrar caso</button>
+          <button class="btn btn-primary" type="submit">Registrar custodia</button>
         </div>
       </form>
     </section>
-    <p class="help-text">Prototipo visual: los datos mostrados son de ejemplo. Los botones no ejecutan acciones reales ni actualizan una base de datos.</p>
+
+    <section class="data-card">
+      <h2 class="section-title">REGISTRAR ENTREGA</h2>
+      <form id="delivery-form">
+        <div class="form-grid">
+          <label class="field-label" for="receiver-name">Nombre del receptor:</label>
+          <div class="field"><input id="receiver-name" name="receptor_nombre" type="text" required></div>
+          <label class="field-label" for="receiver-id">Identificación del receptor:</label>
+          <div class="field"><input id="receiver-id" name="receptor_identificacion" type="text" required></div>
+          <label class="field-label" for="delivery-notes">Observaciones:</label>
+          <div class="field"><textarea id="delivery-notes" name="observaciones"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Registrar entrega y cerrar caso</button>
+        </div>
+      </form>
+    </section>
   </main>
   <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+  <script src="api.js"></script>
 </body>
 </html>

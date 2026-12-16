@@ -33,79 +33,26 @@
 
     <div class="dashboard-grid">
       <section class="panel">
-        <h2 class="section-title">▣ REPORTES EN PROGRESO</h2>
-
-        <div class="report-list">
-          <div class="report-item">
-            <div class="report-main">
-              <strong>#REP-2041</strong>
-              <span>Objeto encontrado · Laptop Dell</span>
-            </div>
-            <span class="status success">Activo</span>
-          </div>
-
-          <div class="report-item">
-            <div class="report-main">
-              <strong>#REP-2038</strong>
-              <span>Objeto perdido · Mochila negra</span>
-            </div>
-            <span class="status warning">En revisión</span>
-          </div>
-
-          <div class="report-item">
-            <div class="report-main">
-              <strong>#REP-2055</strong>
-              <span>Reclamación · Celular Samsung</span>
-            </div>
-            <span class="status info">Coincidencia</span>
-          </div>
-        </div>
-
-        <div class="timeline-block">
-          <h3 class="mini-title">Cronología del caso</h3>
-          <ul class="timeline">
-            <li class="done">Registro del reporte</li>
-            <li class="done">Validación automática</li>
-            <li class="current">Coincidencia detectada</li>
-            <li>Revisión de evidencia</li>
-            <li>Cierre y entrega</li>
-          </ul>
+        <h2 class="section-title">▣ CONSULTAR UN CASO</h2>
+        <form id="tracking-search" class="search-panel">
+          <label for="tracking-id">Código del reporte:</label>
+          <input id="tracking-id" type="search" placeholder="OBJ-XXXXXXXX" required>
+          <button class="btn btn-primary" type="submit">Consultar</button>
+        </form>
+        <div id="tracking-result" aria-live="polite">
+          <p>Ingresa el código de un reporte para consultar su estado y actividad.</p>
         </div>
       </section>
 
       <aside class="panel notifications-panel">
-        <h2 class="section-title">🔔 NOTIFICACIONES</h2>
-
-        <div class="notification-item">
-          <div class="icon-badge green">✓</div>
-          <div>
-            <strong>Verificación completada</strong>
-            <p>Su cuenta fue verificada correctamente.</p>
-            <small>Hace 12 minutos</small>
-          </div>
-        </div>
-
-        <div class="notification-item">
-          <div class="icon-badge amber">!</div>
-          <div>
-            <strong>Coincidencia encontrada</strong>
-            <p>Se ha detectado un posible objeto relacionado con su reporte.</p>
-            <small>Hace 1 hora</small>
-          </div>
-        </div>
-
-        <div class="notification-item">
-          <div class="icon-badge blue">◔</div>
-          <div>
-            <strong>Revisión pendiente</strong>
-            <p>El personal de seguridad requiere evidencia adicional.</p>
-            <small>Hace 3 horas</small>
-          </div>
-        </div>
+        <h2 class="section-title">ℹ INFORMACIÓN</h2>
+        <p>El seguimiento muestra reclamaciones, registros de custodia y entregas asociadas al reporte.</p>
+        <p>Comparte el código del reporte con la persona que necesite consultar el caso.</p>
       </aside>
     </div>
   </main>
 
   <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+  <script src="api.js"></script>
 </body>
 </html>

@@ -34,85 +34,57 @@
     <section class="admin-summary-grid">
       <div class="summary-card accent-green">
         <span class="summary-label">Usuarios activos</span>
-        <strong>1,284</strong>
-        <small>+8% vs. mes anterior</small>
+        <strong>—</strong>
+        <small></small>
       </div>
       <div class="summary-card accent-blue">
         <span class="summary-label">Casos abiertos</span>
-        <strong>93</strong>
-        <small>25 pendientes por revisión</small>
+        <strong>—</strong>
+        <small></small>
       </div>
       <div class="summary-card accent-gold">
         <span class="summary-label">Entregas confirmadas</span>
-        <strong>412</strong>
-        <small>96.2% en cumplimiento</small>
+        <strong>—</strong>
+        <small></small>
       </div>
       <div class="summary-card accent-red">
-        <span class="summary-label">Incidencias</span>
-        <strong>7</strong>
-        <small>2 requieren atención</small>
+        <span class="summary-label">Reclamaciones pendientes</span>
+        <strong>—</strong>
+        <small></small>
       </div>
     </section>
 
     <div class="admin-grid">
       <section class="panel">
         <h2 class="section-title">▤ ROLES Y PERMISOS</h2>
-        <table class="data-table">
+        <table class="data-table" id="users-table">
           <thead>
             <tr>
+              <th>Nombre</th>
+              <th>Correo</th>
               <th>Rol</th>
-              <th>Usuarios</th>
-              <th>Permisos</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td>Administrador</td>
-              <td>04</td>
-              <td>Configuración global</td>
-            </tr>
-            <tr>
-              <td>Seguridad</td>
-              <td>12</td>
-              <td>Validación y custodia</td>
-            </tr>
-            <tr>
-              <td>Usuario</td>
-              <td>1268</td>
-              <td>Registro y consulta</td>
-            </tr>
-          </tbody>
+          <tbody></tbody>
         </table>
       </section>
 
       <section class="panel">
         <h2 class="section-title">▣ CATEGORÍAS DEL SISTEMA</h2>
-        <table class="data-table">
+        <table class="data-table" id="categories-table">
           <thead>
             <tr>
               <th>Categoría</th>
-              <th>Reportes</th>
               <th>Estado</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td>Electrónica</td>
-              <td>184</td>
-              <td>Activa</td>
-            </tr>
-            <tr>
-              <td>Material académico</td>
-              <td>96</td>
-              <td>Activa</td>
-            </tr>
-            <tr>
-              <td>Documentos</td>
-              <td>42</td>
-              <td>Activa</td>
-            </tr>
-          </tbody>
+          <tbody></tbody>
         </table>
+        <form id="category-form" class="form-actions">
+          <label for="category-name" class="field-label">Nueva categoría:</label>
+          <input id="category-name" name="nombre" type="text" required>
+          <button type="submit" class="btn btn-primary">Crear</button>
+        </form>
       </section>
 
       <section class="panel panel-wide">
@@ -126,37 +98,13 @@
               <th>Resultado</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td>2026-11-12 08:40</td>
-              <td>seguridad01</td>
-              <td>Validación de entrega</td>
-              <td>Confirmada</td>
-            </tr>
-            <tr>
-              <td>2026-11-11 14:25</td>
-              <td>maria.andrade</td>
-              <td>Registro de objeto encontrado</td>
-              <td>Exitoso</td>
-            </tr>
-            <tr>
-              <td>2026-11-10 17:10</td>
-              <td>admin01</td>
-              <td>Modificación de categorías</td>
-              <td>Guardado</td>
-            </tr>
-            <tr>
-              <td>2026-11-09 11:55</td>
-              <td>seguridad04</td>
-              <td>Denegación de reclamación</td>
-              <td>Requiere revisión</td>
-            </tr>
-          </tbody>
+          <tbody></tbody>
         </table>
       </section>
     </div>
   </main>
 
   <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+  <script src="api.js"></script>
 </body>
 </html>

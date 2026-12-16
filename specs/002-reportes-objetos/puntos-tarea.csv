@@ -1,0 +1,5 @@
+tarea,completada,paralela,historia,seccion,descripcion,tipo,complejidad,puntos,clasificado_por,origen,eliminada
+T001,si,no,US1,Phase 1: Comportamiento implementado,Validar y guardar reportes perdidos y encontrados con su código y estado inicial.,logica,media,5,heuristica,plan,no
+T002,si,no,US1,Phase 1: Comportamiento implementado,"Consultar reportes por tipo, categoría, zona y fecha.",logica,media,5,heuristica,plan,no
+T003,si,no,US1,Phase 1: Comportamiento implementado,Buscar reportes por texto y consultar el detalle público por identificador.,logica,media,5,heuristica,plan,no
+T004,si,no,US1,Phase 1: Comportamiento implementado,Excluir los detalles privados de las consultas públicas.,interfaz,media,5,heuristica,plan,no

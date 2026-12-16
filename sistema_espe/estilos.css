@@ -919,3 +919,24 @@ input[type="radio"], input[type="checkbox"] {
   .admin-summary-grid { grid-template-columns: 1fr; }
   .item-highlight { flex-direction: column; align-items: flex-start; }
 }
+
+.toast-box {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  display: grid;
+  gap: 10px;
+}
+.toast {
+  max-width: 360px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  color: white;
+  background: var(--verde-700);
+  box-shadow: 0 10px 30px rgba(15, 45, 70, .22);
+  font-size: 14px;
+  font-weight: 700;
+}
+.toast.error { background: var(--rojo); }
+.saved-result { border-left: 4px solid var(--verde-700); }

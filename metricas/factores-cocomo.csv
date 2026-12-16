@@ -1,0 +1,8 @@
+proyecto,funcionalidad,fecha_calificacion,horas_estimadas,PREC,FLEX,RESL,TEAM,PMAT,RELY,DATA,CPLX,RUSE,DOCU,TIME,STOR,PVOL,ACAP,PCAP,PCON,APEX,PLEX,LTEX,TOOL,SITE,SCED,AIAS,SPMA,HWVR,NOVT,notas
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,000-proyecto,2026-12-10,,VL,H,VL,VH,VL,,,,,,,,,,,,,,,,,,,,,,Factores de escala del proyecto
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,001-cuentas,,44.2857,,,,,,,,,,,,,,,,,,,,,,,,,,,Estimacion retroactiva proporcional a 310 h y PTS heuristico; no es esfuerzo observado ni sesion real
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,002-reportes-objetos,,59.0476,,,,,,,,,,,,,,,,,,,,,,,,,,,Estimacion retroactiva proporcional a 310 h y PTS heuristico; no es esfuerzo observado ni sesion real
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,003-reclamaciones-evidencias,,44.2857,,,,,,,,,,,,,,,,,,,,,,,,,,,Estimacion retroactiva proporcional a 310 h y PTS heuristico; no es esfuerzo observado ni sesion real
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,004-revision-custodia-entrega,,59.0476,,,,,,,,,,,,,,,,,,,,,,,,,,,Estimacion retroactiva proporcional a 310 h y PTS heuristico; no es esfuerzo observado ni sesion real
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,005-seguimiento-casos,,44.2857,,,,,,,,,,,,,,,,,,,,,,,,,,,Estimacion retroactiva proporcional a 310 h y PTS heuristico; no es esfuerzo observado ni sesion real
+Sistema de Gestión de Objetos Perdidos y Encontrados - ESPE,006-administracion-auditoria,,59.0477,,,,,,,,,,,,,,,,,,,,,,,,,,,Estimacion retroactiva proporcional a 310 h y PTS heuristico; no es esfuerzo observado ni sesion real
