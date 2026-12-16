@@ -56,7 +56,7 @@ class PostgreSQLConnection:
             ) from error
         if database_url and database_url.startswith("postgres://"):
             database_url = "postgresql://" + database_url[len("postgres://"):]
-        self.connection = psycopg.connect(database_url or None, row_factory=dict_row)
+        self.connection = psycopg.connect(database_url or "", row_factory=dict_row)
 
     @staticmethod
     def _placeholders(query):
@@ -66,7 +66,8 @@ class PostgreSQLConnection:
         return self.connection.execute(self._placeholders(query), parameters)
 
     def executemany(self, query, parameters):
-        return self.connection.executemany(self._placeholders(query), parameters)
+        with self.connection.cursor() as cursor:
+            cursor.executemany(self._placeholders(query), parameters)
 
     def executescript(self, script):
         for statement in script.split(";"):
@@ -190,7 +191,6 @@ def init_db():
         active BOOLEAN NOT NULL DEFAULT TRUE
     );
     """.format(generated_primary_key=generated_primary_key))
-    db.commit()
 
     if db.execute("SELECT COUNT(*) AS count FROM users").fetchone()["count"] == 0:
         admin_password = os.environ.get("INITIAL_ADMIN_PASSWORD")
@@ -205,11 +205,11 @@ def init_db():
                    ("Administrador ESPE", "ADMIN001", "admin@espe.edu.ec", generate_password_hash(admin_password), "administrador", now))
         db.execute("INSERT INTO users(nombre,identificacion,correo,password_hash,rol,verified,created_at) VALUES(?,?,?,?,?,TRUE,?)",
                    ("Personal Seguridad", "SEG001", "seguridad@espe.edu.ec", generate_password_hash(security_password), "seguridad", now))
-        db.commit()
 
     if db.execute("SELECT COUNT(*) AS count FROM categories").fetchone()["count"] == 0:
         db.executemany("INSERT INTO categories(nombre) VALUES(?)", [("Dispositivos electrónicos",),("Material académico",),("Prendas de vestir",),("Documentos",),("Otros",)])
-        db.commit()
+
+    db.commit()
 
 
 def row_dict(row):
