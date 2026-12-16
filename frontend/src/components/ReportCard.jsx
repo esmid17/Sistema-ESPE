@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { formatearFecha } from '../constants.js';
 import { StatusBadge, TipoBadge } from './ui.jsx';
 
-export default function ReportCard({ report, compact = false }) {
+export default function ReportCard({ report, compact = false, detailHref = r => `/objetos/${encodeURIComponent(r.id)}` }) {
   return (
     <article className={`report-card ${compact ? 'compact' : ''}`}>
       <div className={`report-visual ${report.tipo}`} aria-hidden="true">
@@ -22,7 +22,7 @@ export default function ReportCard({ report, compact = false }) {
           <span>{formatearFecha(report.fecha)}</span>
         </div>
       </div>
-      <Link className="btn btn-secondary" to={`/objetos/${encodeURIComponent(report.id)}`}>Ver detalle</Link>
+      <Link className="btn btn-secondary" to={detailHref(report)}>Ver detalle</Link>
     </article>
   );
 }

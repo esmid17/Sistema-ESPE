@@ -4,11 +4,30 @@ import { cuentas } from '../api/services.js';
 
 const AuthContext = createContext(null);
 
+// Roles del personal institucional: usan un portal propio, separado del de la comunidad.
+export const STAFF_ROLES = ['seguridad', 'administrador'];
+export const COMMUNITY_ROLES = ['comunidad'];
+export const isStaff = rol => STAFF_ROLES.includes(rol);
+
+export class RolNoPermitidoError extends Error {
+  constructor(rol) {
+    super(isStaff(rol)
+      ? 'Esta cuenta pertenece al personal institucional. Ingresa por el acceso del personal.'
+      : 'Esta cuenta no tiene acceso al portal del personal. Ingresa por el portal de la comunidad.');
+    this.rol = rol;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession);
 
-  const login = useCallback(async (correo, password) => {
+  // rolesPermitidos: cada portal solo acepta las cuentas de su tipo; si no coincide,
+  // no se guarda la sesión y se informa por qué.
+  const login = useCallback(async (correo, password, rolesPermitidos) => {
     const result = await cuentas.iniciarSesion(correo, password);
+    if (rolesPermitidos && !rolesPermitidos.includes(result.user.rol)) {
+      throw new RolNoPermitidoError(result.user.rol);
+    }
     writeSession(result);
     setSession(result);
     return result.user;
@@ -39,9 +58,9 @@ export function AuthProvider({ children }) {
 
 export const useAuth = () => useContext(AuthContext);
 
-// Página de inicio según el rol (RF-02: funcionalidades restringidas por rol).
+// Página de inicio de cada rol (RF-02: funcionalidades restringidas por rol).
 export const homeForRole = rol => ({
-  seguridad: '/seguridad',
-  administrador: '/administracion',
-  comunidad: '/reportar'
+  seguridad: '/panel/seguridad/reclamaciones',
+  administrador: '/panel/admin/indicadores',
+  comunidad: '/'
 }[rol] || '/');

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { reportes } from '../api/services.js';
-import { useAuth, homeForRole } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import { EmptyState, Spinner } from '../components/ui.jsx';
 
@@ -14,8 +14,8 @@ const PASOS = [
 ];
 
 export default function Inicio() {
-  const { user } = useAuth();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [recientes, setRecientes] = useState(null);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function Inicio() {
     <>
       <section className="hero">
         <div className="hero-text">
-          <p className="eyebrow">Universidad de las Fuerzas Armadas ESPE · Campus matriz</p>
+          <p className="eyebrow">Hola, {user.nombre.split(' ')[0]} · Campus matriz</p>
           <h1>¿Perdiste o encontraste algo en el campus?</h1>
           <p>
             Un único lugar para reportar, buscar y recuperar pertenencias de forma segura.
@@ -47,18 +47,12 @@ export default function Inicio() {
           <label htmlFor="hero-q">Buscar en los reportes</label>
           <div className="input-group">
             <input id="hero-q" name="q" type="search" placeholder="Ej.: laptop, mochila, cédula…" />
-            <button className="btn btn-primary" type="submit">Buscar</button>
+            <button className="btn btn-light" type="submit">Buscar</button>
           </div>
           <small>También puedes consultar el estado de un caso en <Link to="/seguimiento">Seguimiento</Link>.</small>
         </form>
       </section>
 
-      {user && user.rol !== 'comunidad' && (
-        <div className="callout callout-info">
-          Has iniciado sesión como {user.rol === 'seguridad' ? 'personal de Seguridad' : 'administrador'}.{' '}
-          <Link to={homeForRole(user.rol)}>Ir a tu panel</Link>
-        </div>
-      )}
 
       <section className="section">
         <h2 className="section-heading">¿Cómo funciona?</h2>

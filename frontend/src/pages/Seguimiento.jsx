@@ -27,7 +27,8 @@ function eventosDe(data) {
   return [registro, ...eventos.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))];
 }
 
-export default function Seguimiento() {
+export default function Seguimiento({ staff = false }) {
+  const base = staff ? '/panel/seguimiento' : '/seguimiento';
   const { id } = useParams();
   const navigate = useNavigate();
   const [codigo, setCodigo] = useState(id || '');
@@ -47,12 +48,13 @@ export default function Seguimiento() {
   const consultar = e => {
     e.preventDefault();
     const valor = codigo.trim().toUpperCase();
-    if (valor) navigate(`/seguimiento/${encodeURIComponent(valor)}`);
+    if (valor) navigate(`${base}/${encodeURIComponent(valor)}`);
   };
 
   return (
     <>
-      <PageHeader icon="◉" title="Seguimiento del caso" subtitle="Consulta el estado de un reporte con su código (OBJ-…)." />
+      <PageHeader icon={staff ? undefined : '◉'} title={staff ? 'Seguimiento de casos' : 'Seguimiento del caso'}
+        subtitle="Consulta el estado de un reporte con su código (OBJ-…)." />
 
       <div className="dashboard-grid">
         <section className="panel">
@@ -84,7 +86,7 @@ export default function Seguimiento() {
                   </li>
                 ))}
               </ol>
-              <Link className="btn btn-secondary" to={`/objetos/${data.report.id}`}>Ver detalle del objeto</Link>
+              {!staff && <Link className="btn btn-secondary" to={`/objetos/${data.report.id}`}>Ver detalle del objeto</Link>}
             </div>
           )}
         </section>

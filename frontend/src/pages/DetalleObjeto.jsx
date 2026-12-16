@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { casos, reportes } from '../api/services.js';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { EVIDENCIA_EXTENSIONES, EVIDENCIA_MAX_BYTES, MOTIVOS_RECLAMO, formatearFecha } from '../constants.js';
 import { EmptyState, Field, PageHeader, Spinner, StatusBadge, TipoBadge } from '../components/ui.jsx';
@@ -11,8 +10,6 @@ const RECLAMO_VACIO = { motivo: '', descripcion: '', identificador: '' };
 
 export default function DetalleObjeto() {
   const { id } = useParams();
-  const location = useLocation();
-  const { user, isAuthenticated } = useAuth();
   const toast = useToast();
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
@@ -99,7 +96,6 @@ export default function DetalleObjeto() {
   if (!report) return <Spinner />;
 
   const reclamable = report.tipo === 'encontrado' && !['devuelto', 'aprobada'].includes(report.estado);
-  const esPersonal = user && user.rol !== 'comunidad';
 
   return (
     <>
@@ -145,42 +141,33 @@ export default function DetalleObjeto() {
           ) : reclamable ? (
             <section className="panel">
               <h2 className="section-title">⚑ Presentar reclamación</h2>
-              {!isAuthenticated ? (
-                <div className="callout callout-info">
-                  Para reclamar este objeto necesitas una cuenta institucional.{' '}
-                  <Link to="/cuentas" state={{ from: location.pathname }}>Inicia sesión o regístrate</Link>.
-                </div>
-              ) : esPersonal ? (
-                <div className="callout callout-muted">El personal de Seguridad y Administración gestiona las reclamaciones desde su panel.</div>
-              ) : (
-                <form onSubmit={enviarReclamo}>
-                  <Field label="Motivo de la reclamación" htmlFor="motivo" required>
-                    <select id="motivo" value={reclamo.motivo} required onChange={e => setReclamo(r => ({ ...r, motivo: e.target.value }))}>
-                      <option value="">Seleccionar motivo</option>
-                      {MOTIVOS_RECLAMO.map(m => <option key={m}>{m}</option>)}
-                    </select>
+              <form onSubmit={enviarReclamo}>
+                <Field label="Motivo de la reclamación" htmlFor="motivo" required>
+                  <select id="motivo" value={reclamo.motivo} required onChange={e => setReclamo(r => ({ ...r, motivo: e.target.value }))}>
+                    <option value="">Seleccionar motivo</option>
+                    {MOTIVOS_RECLAMO.map(m => <option key={m}>{m}</option>)}
+                  </select>
+                </Field>
+                <div className="private-box">
+                  <h3 className="mini-title">🔒 Información privada — solo la verá Seguridad</h3>
+                  <Field label="Descripción de la evidencia" htmlFor="evidencia-desc" required
+                    hint="Describe características no publicadas: marcas, stickers, contenido, accesorios, daños, etc.">
+                    <textarea id="evidencia-desc" rows={4} maxLength={800} required value={reclamo.descripcion}
+                      onChange={e => setReclamo(r => ({ ...r, descripcion: e.target.value }))} />
                   </Field>
-                  <div className="private-box">
-                    <h3 className="mini-title">🔒 Información privada — solo la verá Seguridad</h3>
-                    <Field label="Descripción de la evidencia" htmlFor="evidencia-desc" required
-                      hint="Describe características no publicadas: marcas, stickers, contenido, accesorios, daños, etc.">
-                      <textarea id="evidencia-desc" rows={4} maxLength={800} required value={reclamo.descripcion}
-                        onChange={e => setReclamo(r => ({ ...r, descripcion: e.target.value }))} />
-                    </Field>
-                    <Field label="Número de serie o identificador (opcional)" htmlFor="identificador">
-                      <input id="identificador" value={reclamo.identificador} maxLength={80}
-                        onChange={e => setReclamo(r => ({ ...r, identificador: e.target.value }))} />
-                    </Field>
-                    <Field label="Adjuntar evidencia (opcional)" htmlFor="archivo" hint="Foto o factura en JPG, PNG o PDF. Máximo 2 MB.">
-                      <input id="archivo" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={elegirArchivo} />
-                      {errorArchivo && <small className="error-text">{errorArchivo}</small>}
-                    </Field>
-                  </div>
-                  <div className="form-actions">
-                    <button className="btn btn-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</button>
-                  </div>
-                </form>
-              )}
+                  <Field label="Número de serie o identificador (opcional)" htmlFor="identificador">
+                    <input id="identificador" value={reclamo.identificador} maxLength={80}
+                      onChange={e => setReclamo(r => ({ ...r, identificador: e.target.value }))} />
+                  </Field>
+                  <Field label="Adjuntar evidencia (opcional)" htmlFor="archivo" hint="Foto o factura en JPG, PNG o PDF. Máximo 2 MB.">
+                    <input id="archivo" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={elegirArchivo} />
+                    {errorArchivo && <small className="error-text">{errorArchivo}</small>}
+                  </Field>
+                </div>
+                <div className="form-actions">
+                  <button className="btn btn-primary" type="submit" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</button>
+                </div>
+              </form>
             </section>
           ) : report.tipo === 'perdido' ? (
             <section className="panel">

@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
 import { cuentas, reportes } from '../api/services.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { ESTADOS, ROLES, formatearFecha } from '../constants.js';
 import { EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui.jsx';
 
-const TABS = [
-  { id: 'indicadores', label: 'Reportes de gestión' },
-  { id: 'usuarios', label: 'Usuarios y roles' },
-  { id: 'categorias', label: 'Categorías' },
-  { id: 'auditoria', label: 'Auditoría' }
-];
+const SECCIONES = {
+  indicadores: { titulo: 'Reportes de gestión', subtitulo: 'Indicadores de seguimiento sobre objetos, reclamaciones y devoluciones (RF-018).' },
+  usuarios: { titulo: 'Usuarios y roles', subtitulo: 'Asigna los roles de Seguridad y Administración. Las cuentas nuevas son de la comunidad.' },
+  categorias: { titulo: 'Categorías', subtitulo: 'Clasificación de los objetos para búsquedas y coincidencias.' },
+  auditoria: { titulo: 'Auditoría', subtitulo: 'Eventos relevantes con fecha, usuario y resultado (RF-016). Solo lectura.' }
+};
 
 const porcentaje = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10} %` : '—');
 
+// Panel del administrador del sistema (RF-016 a RF-018). La administración no aprueba reclamaciones.
 export default function Administracion() {
+  const { seccion } = useParams();
   const toast = useToast();
-  const [tab, setTab] = useState('indicadores');
   const [datos, setDatos] = useState(null);
 
   const cargar = useCallback(async () => {
@@ -32,32 +34,25 @@ export default function Administracion() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  if (!datos) return <Spinner />;
-  const { resumen } = datos;
+  if (!SECCIONES[seccion]) return <Navigate to="/panel/admin/indicadores" replace />;
 
   return (
     <>
-      <PageHeader icon="▣" title="Administración y auditoría"
-        subtitle="Gestión de roles, categorías, reportes de gestión y eventos de auditoría. La administración no aprueba reclamaciones." />
-
-      <section className="kpi-grid">
-        <div className="kpi accent-green"><span>Usuarios activos</span><strong>{resumen.usuarios_activos}</strong></div>
-        <div className="kpi accent-blue"><span>Casos abiertos</span><strong>{resumen.casos_abiertos}</strong></div>
-        <div className="kpi accent-gold"><span>Entregas confirmadas</span><strong>{resumen.entregas}</strong></div>
-        <div className="kpi accent-red"><span>Reclamaciones pendientes</span><strong>{resumen.reclamaciones_pendientes}</strong></div>
-      </section>
-
-      <div className="tabs" role="tablist" aria-label="Secciones de administración">
-        {TABS.map(t => (
-          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id}
-            className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
-        ))}
-      </div>
-
-      {tab === 'indicadores' && <Indicadores gestion={datos.gestion} />}
-      {tab === 'usuarios' && <Usuarios usuarios={datos.usuarios} onChange={cargar} />}
-      {tab === 'categorias' && <Categorias categorias={datos.categorias} onChange={cargar} />}
-      {tab === 'auditoria' && <Auditoria eventos={datos.auditoria} />}
+      <PageHeader title={SECCIONES[seccion].titulo} subtitle={SECCIONES[seccion].subtitulo} />
+      {!datos ? <Spinner /> : (
+        <>
+          <section className="kpi-grid">
+            <div className="kpi accent-green"><span>Usuarios activos</span><strong>{datos.resumen.usuarios_activos}</strong></div>
+            <div className="kpi accent-blue"><span>Casos abiertos</span><strong>{datos.resumen.casos_abiertos}</strong></div>
+            <div className="kpi accent-gold"><span>Entregas confirmadas</span><strong>{datos.resumen.entregas}</strong></div>
+            <div className="kpi accent-red"><span>Reclamaciones pendientes</span><strong>{datos.resumen.reclamaciones_pendientes}</strong></div>
+          </section>
+          {seccion === 'indicadores' && <Indicadores gestion={datos.gestion} />}
+          {seccion === 'usuarios' && <Usuarios usuarios={datos.usuarios} onChange={cargar} />}
+          {seccion === 'categorias' && <Categorias categorias={datos.categorias} onChange={cargar} />}
+          {seccion === 'auditoria' && <Auditoria eventos={datos.auditoria} />}
+        </>
+      )}
     </>
   );
 }

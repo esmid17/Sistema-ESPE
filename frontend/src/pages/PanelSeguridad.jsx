@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { casos, reportes } from '../api/services.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatearFecha } from '../constants.js';
 import { EmptyState, Field, PageHeader, Spinner, StatusBadge } from '../components/ui.jsx';
+import Logo from '../components/Logo.jsx';
 
-const TABS = [
-  { id: 'reclamaciones', label: 'Revisión de reclamaciones' },
-  { id: 'custodia', label: 'Recepción y custodia' },
-  { id: 'entrega', label: 'Entrega y constancia' }
-];
+const SECCIONES = {
+  reclamaciones: { titulo: 'Revisión de reclamaciones', subtitulo: 'Compara las evidencias privadas y verifica la identidad del reclamante antes de decidir.' },
+  custodia: { titulo: 'Recepción y custodia', subtitulo: 'Registra la recepción física, ubicación y custodio de los hallazgos, y cada traslado posterior.' },
+  entregas: { titulo: 'Entregas y constancias', subtitulo: 'Solo se entregan objetos con reclamación aprobada y bajo custodia activa.' }
+};
 
 const ahoraLocal = () => {
   const d = new Date();
@@ -17,8 +19,9 @@ const ahoraLocal = () => {
   return d.toISOString().slice(0, 16);
 };
 
+// Panel del personal de Seguridad (RF-010 a RF-015). La sección activa viene de la navegación lateral.
 export default function PanelSeguridad() {
-  const [tab, setTab] = useState('reclamaciones');
+  const { seccion } = useParams();
   const [claims, setClaims] = useState(null);
   const [hallazgos, setHallazgos] = useState(null);
   const toast = useToast();
@@ -44,30 +47,24 @@ export default function PanelSeguridad() {
     custodia: hallazgos?.filter(h => h.estado !== 'devuelto' && h.estado !== 'nuevo').length ?? '—'
   }), [claims, hallazgos]);
 
+  if (!SECCIONES[seccion]) return <Navigate to="/panel/seguridad/reclamaciones" replace />;
+
   return (
     <>
-      <PageHeader icon="⬟" title="Panel de control operativo — Personal de Seguridad"
-        subtitle="Verificación de titularidad, custodia física y devoluciones con constancia." />
+      <PageHeader title={SECCIONES[seccion].titulo} subtitle={SECCIONES[seccion].subtitulo} />
 
       <section className="kpi-grid">
-        <div className="kpi accent-gold"><span>Reclamaciones por revisar</span><strong>{kpis.pendientes}</strong></div>
-        <div className="kpi accent-green"><span>Aprobadas por entregar</span><strong>{kpis.porEntregar}</strong></div>
-        <div className="kpi accent-red"><span>Hallazgos sin recepción</span><strong>{kpis.sinRecepcion}</strong></div>
-        <div className="kpi accent-blue"><span>Objetos en proceso</span><strong>{kpis.custodia}</strong></div>
+        <Link className="kpi accent-gold" to="/panel/seguridad/reclamaciones"><span>Reclamaciones por revisar</span><strong>{kpis.pendientes}</strong></Link>
+        <Link className="kpi accent-green" to="/panel/seguridad/entregas"><span>Aprobadas por entregar</span><strong>{kpis.porEntregar}</strong></Link>
+        <Link className="kpi accent-red" to="/panel/seguridad/custodia"><span>Hallazgos sin recepción</span><strong>{kpis.sinRecepcion}</strong></Link>
+        <Link className="kpi accent-blue" to="/panel/seguridad/custodia"><span>Objetos en proceso</span><strong>{kpis.custodia}</strong></Link>
       </section>
-
-      <div className="tabs" role="tablist" aria-label="Secciones del panel">
-        {TABS.map(t => (
-          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id}
-            className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
-        ))}
-      </div>
 
       {claims === null ? <Spinner /> : (
         <>
-          {tab === 'reclamaciones' && <Reclamaciones claims={claims} onChange={recargar} />}
-          {tab === 'custodia' && <Custodia hallazgos={hallazgos} onChange={recargar} />}
-          {tab === 'entrega' && <Entrega claims={claims} onChange={recargar} />}
+          {seccion === 'reclamaciones' && <Reclamaciones claims={claims} onChange={recargar} />}
+          {seccion === 'custodia' && <Custodia hallazgos={hallazgos} onChange={recargar} />}
+          {seccion === 'entregas' && <Entrega claims={claims} onChange={recargar} />}
         </>
       )}
     </>
@@ -195,8 +192,9 @@ function Reclamaciones({ claims, onChange }) {
 function Custodia({ hallazgos, onChange }) {
   const toast = useToast();
   const { user } = useAuth();
+  const [params] = useSearchParams();
   const [texto, setTexto] = useState('');
-  const [reportId, setReportId] = useState('');
+  const [reportId, setReportId] = useState(params.get('objeto') || '');
   const [historial, setHistorial] = useState(null);
   const [form, setForm] = useState({ ubicacion: '', custodio: user.identificacion, fecha_recepcion: ahoraLocal(), observaciones: '' });
   const [guardando, setGuardando] = useState(false);
@@ -374,7 +372,7 @@ function Entrega({ claims, onChange }) {
             </dl>
             {custodia === false && (
               <div className="callout callout-error">
-                El objeto no está registrado bajo custodia. Registra primero su recepción en la pestaña “Recepción y custodia” (RF-014).
+                El objeto no está registrado bajo custodia. Registra primero su recepción en <Link to={`/panel/seguridad/custodia?objeto=${actual.report_id}`}>Recepción y custodia</Link> (RF-014).
               </div>
             )}
             <form onSubmit={entregar}>
@@ -410,10 +408,10 @@ function Constancia({ data, onClose }) {
   return (
     <section className="panel constancia">
       <header className="constancia-head">
-        <div className="brand-mark dark" aria-hidden="true">E</div>
+        <Logo className="constancia-logo" />
         <div>
-          <strong>Universidad de las Fuerzas Armadas ESPE</strong>
-          <p>Sistema de Gestión de Objetos Perdidos y Encontrados</p>
+          <strong>Sistema de Gestión de Objetos Perdidos y Encontrados</strong>
+          <p>Constancia generada por el personal de Seguridad</p>
         </div>
       </header>
       <h2>Acta digital de devolución</h2>

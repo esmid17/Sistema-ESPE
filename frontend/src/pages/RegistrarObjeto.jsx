@@ -15,11 +15,13 @@ const inicial = tipo => ({
 // Patrones de datos de contacto que no deben aparecer en la descripción pública (RNF-02).
 const CONTACTO = /(\b\d{7,10}\b)|([^\s@]+@[^\s@]+\.[a-z]{2,})/i;
 
-export default function RegistrarObjeto() {
+// staff: Seguridad registra hallazgos recibidos en garita desde su panel.
+export default function RegistrarObjeto({ staff = false }) {
   const [params] = useSearchParams();
   const toast = useToast();
   const { categorias } = useCategorias();
-  const [form, setForm] = useState(() => inicial(params.get('tipo')));
+  const [form, setForm] = useState(() => inicial(staff ? 'encontrado' : params.get('tipo')));
+  const verObjeto = r => (staff ? `/panel/seguimiento/${encodeURIComponent(r.id)}` : `/objetos/${encodeURIComponent(r.id)}`);
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState(null);
@@ -68,8 +70,12 @@ export default function RegistrarObjeto() {
         <section className="panel">
           <p className="lead">Tu reporte quedó registrado con el código:</p>
           <p className="code-display">{resultado.id}</p>
-          <p>Guarda este código para consultar el estado del caso en <Link to={`/seguimiento/${resultado.id}`}>Seguimiento</Link>.</p>
-          {resultado.tipo === 'encontrado' ? (
+          <p>Guarda este código para consultar el estado del caso en <Link to={`${staff ? '/panel' : ''}/seguimiento/${resultado.id}`}>Seguimiento</Link>.</p>
+          {staff ? (
+            <div className="callout callout-info">
+              <strong>Siguiente paso:</strong> registra la recepción física del objeto, su ubicación y custodio.
+            </div>
+          ) : resultado.tipo === 'encontrado' ? (
             <div className="callout callout-info">
               <strong>Siguiente paso:</strong> entrega el objeto en la garita de Seguridad más cercana. El personal registrará su recepción, ubicación y custodio.
               No entregues el objeto directamente a quien diga ser su dueño.
@@ -81,7 +87,9 @@ export default function RegistrarObjeto() {
           )}
           <div className="form-actions">
             <button className="btn btn-secondary" type="button" onClick={() => { setResultado(null); setForm(inicial(resultado.tipo)); }}>Registrar otro</button>
-            <Link className="btn btn-primary" to={`/objetos/${resultado.id}`}>Ver mi reporte</Link>
+            {staff
+              ? <Link className="btn btn-primary" to={`/panel/seguridad/custodia?objeto=${resultado.id}`}>Registrar recepción y custodia</Link>
+              : <Link className="btn btn-primary" to={`/objetos/${resultado.id}`}>Ver mi reporte</Link>}
           </div>
         </section>
 
@@ -89,7 +97,7 @@ export default function RegistrarObjeto() {
           <h2 className="section-heading">Posibles coincidencias</h2>
           <p className="muted">Reportes {resultado.tipo === 'perdido' ? 'de objetos encontrados' : 'de objetos perdidos'} en la misma categoría. Una coincidencia es solo una pista: la entrega requiere reclamación y verificación de Seguridad.</p>
           {resultado.coincidencias.length ? (
-            <div className="report-list">{resultado.coincidencias.map(r => <ReportCard key={r.id} report={r} compact />)}</div>
+            <div className="report-list">{resultado.coincidencias.map(r => <ReportCard key={r.id} report={r} compact detailHref={verObjeto} />)}</div>
           ) : <div className="empty-state"><strong>Sin coincidencias por ahora.</strong><p>Tu reporte seguirá activo para futuras revisiones.</p></div>}
         </section>
       </>
@@ -98,11 +106,13 @@ export default function RegistrarObjeto() {
 
   return (
     <>
-      <PageHeader icon="✎" title="Registrar nuevo reporte"
-        subtitle="Los campos marcados con * son obligatorios. La sección privada solo la verá el personal de Seguridad." />
+      <PageHeader icon={staff ? undefined : '✎'} title={staff ? 'Registrar hallazgo' : 'Registrar nuevo reporte'}
+        subtitle={staff
+          ? 'Registra un objeto entregado en garita. Después podrás registrar su recepción y custodia.'
+          : 'Los campos marcados con * son obligatorios. La sección privada solo la verá el personal de Seguridad.'} />
 
       <form className="panel" onSubmit={guardar} noValidate>
-        <fieldset className="field">
+        {!staff && <fieldset className="field">
           <legend className="field-label">Tipo de reporte <span className="required">*</span></legend>
           <div className="segmented">
             <label className={form.tipo === 'perdido' ? 'active' : ''}>
@@ -114,7 +124,7 @@ export default function RegistrarObjeto() {
               Objeto encontrado
             </label>
           </div>
-        </fieldset>
+        </fieldset>}
 
         <div className="field-row">
           <Field label="Categoría del objeto" htmlFor="categoria" required>
@@ -164,7 +174,7 @@ export default function RegistrarObjeto() {
         </div>
 
         <div className="form-actions">
-          <Link className="btn btn-secondary" to="/">Cancelar</Link>
+          <Link className="btn btn-secondary" to={staff ? '/panel/seguridad/custodia' : '/'}>Cancelar</Link>
           <button className="btn btn-primary" type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar reporte'}</button>
         </div>
       </form>

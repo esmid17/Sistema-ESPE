@@ -36,22 +36,55 @@ para las rutas del cliente). La imagen Docker compila el frontend automáticamen
 | `src/pages` | Una página por caso de uso (tabla siguiente). |
 | `src/styles` | Hoja de estilos global con la paleta institucional y diseño adaptable a móvil. |
 
+## Dos portales separados
+
+La aplicación tiene dos portales con inicio de sesión y navegación propios; las vistas no se mezclan:
+
+| Portal | Inicio de sesión | Roles | Navegación |
+|---|---|---|---|
+| Comunidad universitaria | `/login` (registro en `/registro`) | `comunidad` | Encabezado superior |
+| Personal institucional | `/panel/login` | `seguridad`, `administrador` | Menú lateral según el rol |
+
+- Sin sesión iniciada no se muestra ninguna pantalla del sistema: cualquier dirección lleva al
+  inicio de sesión (`/login` o `/panel/login`) y, tras ingresar, se vuelve a la página solicitada.
+- Cada login solo acepta las cuentas de su portal: una cuenta del personal en `/login` (o una de la
+  comunidad en `/panel/login`) recibe un aviso con el enlace al acceso correcto y no inicia sesión.
+- Con sesión del personal, cualquier página de la comunidad redirige al panel; con sesión de la
+  comunidad, cualquier ruta `/panel/...` redirige al inicio.
+- Dentro del panel, Seguridad y Administración solo ven sus propias secciones.
+
+Esta separación es de la interfaz; el backend sigue validando el rol en cada llamada a la API.
+
 ## Pantallas y trazabilidad con los requisitos
 
-| Ruta | Página | Actor | Requisitos | Mockup |
+### Portal de la comunidad
+
+| Ruta | Página | Requisitos | Mockup |
+|---|---|---|---|
+| `/` | Inicio (tras iniciar sesión): acciones rápidas, flujo del proceso, hallazgos recientes | — | — |
+| `/login`, `/registro` | Inicio de sesión y creación de cuenta | RF-01, RF-02 | 01 |
+| `/reportar` | Registrar objeto perdido/encontrado con sección privada y posibles coincidencias | RF-03, RF-06 | 02 |
+| `/buscar` | Búsqueda con filtros por palabra, tipo, categoría, fecha y zona | RF-04, RF-05 | 03 |
+| `/objetos/:id` | Detalle público, posibles coincidencias y reclamación con evidencia privada | RF-06, RF-09 | 04 |
+| `/seguimiento/:id` | Línea de tiempo del caso | RF-08 | 05 |
+
+### Portal del personal (`/panel`)
+
+| Ruta | Rol | Página | Requisitos | Mockup |
 |---|---|---|---|---|
-| `/` | Inicio: acciones rápidas, flujo del proceso, hallazgos recientes | Todos | — | — |
-| `/cuentas` | Registro e inicio de sesión | Comunidad | RF-01, RF-02 | 01 |
-| `/reportar` | Registrar objeto perdido/encontrado con sección privada y posibles coincidencias | Comunidad | RF-03, RF-06 | 02 |
-| `/buscar` | Búsqueda con filtros por palabra, tipo, categoría, fecha y zona | Todos | RF-04, RF-05 | 03 |
-| `/objetos/:id` | Detalle público, posibles coincidencias y presentación de reclamación con evidencia privada | Comunidad | RF-06, RF-09 | 04 |
-| `/seguimiento/:id` | Línea de tiempo del caso: registro, custodia, reclamaciones y entrega | Todos | RF-08 | 05 |
-| `/seguridad` | Revisión de reclamaciones con verificación de titularidad, recepción/traslados de custodia, entrega y acta de devolución imprimible | Seguridad | RF-010 a RF-015 | 06 |
-| `/administracion` | Indicadores (ED, IRR), usuarios y roles, categorías y auditoría | Administrador | RF-016 a RF-018 | 07 |
+| `/panel/seguridad/reclamaciones` | Seguridad | Revisión con verificación de titularidad | RF-010, RF-011 | 06 |
+| `/panel/seguridad/custodia` | Seguridad | Recepción física y traslados de custodia | RF-012, RF-013 | 06 |
+| `/panel/seguridad/entregas` | Seguridad | Entrega y acta de devolución imprimible | RF-014, RF-015 | 06 |
+| `/panel/seguridad/registrar` | Seguridad | Registrar hallazgo recibido en garita | RF-03 | 02 |
+| `/panel/admin/indicadores` | Administrador | Reportes de gestión (ED, IRR) | RF-018 | 07 |
+| `/panel/admin/usuarios` | Administrador | Usuarios y roles | RF-017 | 07 |
+| `/panel/admin/categorias` | Administrador | Categorías | RF-017 | 07 |
+| `/panel/admin/auditoria` | Administrador | Eventos de auditoría | RF-016 | 07 |
+| `/panel/seguimiento/:id` | Ambos | Seguimiento de casos | RF-08 | 05 |
 
 ## Controles de seguridad y privacidad aplicados en la interfaz
 
-- Rutas restringidas por rol (RNF-01). El panel de Seguridad no está disponible para el
+- Rutas restringidas por rol (RNF-01). Las secciones de Seguridad no están disponibles para el
   administrador, que no aprueba reclamaciones (política 3.7).
 - Las vistas públicas solo muestran categoría, zona, fecha y descripción general (RNF-02). El
   formulario rechaza teléfonos o correos en el título y la descripción pública.
