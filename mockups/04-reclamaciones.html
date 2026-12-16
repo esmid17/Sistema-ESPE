@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Presentación de reclamaciones | Sistema ESPE</title>
-  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="assets/estilos.css">
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="registro.html" aria-label="Sistema ESPE, inicio">
+      <a class="brand" href="02-registro-objeto.html" aria-label="Sistema ESPE, inicio">
         <div class="brand-mark" aria-hidden="true">E</div>
         <div>
           <div class="brand-name">ESPE</div>
@@ -19,11 +19,11 @@
         <div class="system-name">SISTEMA DE GESTIÓN DE OBJETOS<br>PERDIDOS Y ENCONTRADOS - ESPE</div>
       </a>
       <nav class="main-nav" aria-label="Navegación principal">
-        <a href="registro.html">⌂ Inicio</a>
-        <a href="busqueda.html">⌕ Buscar</a>
-        <a href="registro.html">＋ Registrar</a>
-        <a class="active" href="reclamaciones.html">⚑ Reclamación</a>
-        <a href="gestion.html">Panel de seguridad</a>
+        <a href="02-registro-objeto.html">⌂ Inicio</a>
+        <a href="03-busqueda.html">⌕ Buscar</a>
+        <a href="02-registro-objeto.html">＋ Registrar</a>
+        <a class="active" href="04-reclamaciones.html">⚑ Reclamación</a>
+        <a href="06-gestion-seguridad.html">Panel de seguridad</a>
       </nav>
     </div>
   </header>
@@ -35,11 +35,11 @@
       <section class="panel">
         <h2 class="section-title">▣ DETALLE DEL OBJETO</h2>
         <div class="item-highlight">
-          <div class="thumb-item">L</div>
+          <div class="thumb-item" id="report-initial" aria-hidden="true">?</div>
           <div>
-            <div class="meta-row"><span class="meta-id">OBJ-2041</span> <span class="status success">Disponible</span></div>
-            <h3>Laptop Dell Latitude 5410</h3>
-            <p>Equipo con funda gris, cargador original y etiqueta de laboratorio.</p>
+            <div class="meta-row"><span class="meta-id" id="report-id">Selecciona un reporte</span> <span class="status success" id="report-status">--</span></div>
+            <h3 id="report-title">No hay un objeto seleccionado</h3>
+            <p id="report-description">Abre esta página desde los resultados de búsqueda para reclamar un objeto.</p>
           </div>
         </div>
 
@@ -47,7 +47,7 @@
           <div class="form-grid">
             <label class="field-label" for="motivo">Motivo de la reclamación:</label>
             <div class="field">
-              <select id="motivo" name="motivo">
+              <select id="motivo" name="motivo" required>
                 <option>Identifico el equipo como propio</option>
                 <option>Solicito revisión por coincidencia parcial</option>
                 <option>Requiero corroboración de serial</option>
@@ -56,16 +56,17 @@
 
             <label class="field-label" for="descripcion-reclamo">Descripción de la evidencia:</label>
             <div class="field">
-              <textarea id="descripcion-reclamo" name="descripcion-reclamo"></textarea>
+              <textarea id="descripcion-reclamo" name="descripcion-reclamo" required></textarea>
             </div>
 
             <label class="field-label" for="evidencia">Adjuntar información privada:</label>
             <div class="field">
-              <input id="evidencia" type="file" accept="image/*,.pdf">
+              <input id="evidencia" type="file" accept=".jpg,.jpeg,.png,.pdf">
+              <div class="help-text">Formatos permitidos: JPG, PNG o PDF. Máximo 10 MB.</div>
             </div>
 
             <label class="field-label" for="documento">Número de serie o identificador:</label>
-            <div class="field"><input id="documento" name="documento" type="text" value="DL5410-89P4Q"></div>
+            <div class="field"><input id="documento" name="documento" type="text" required></div>
           </div>
 
           <div class="form-actions">
@@ -80,32 +81,15 @@
         <div class="claim-status-box">
           <div class="status-row">
             <strong>Estado:</strong>
-            <span class="status warning">En evaluación</span>
+            <span class="status warning" id="claim-state">Se actualizará al enviar</span>
           </div>
-
-          <ul class="checklist">
-            <li>✓ Cuenta verificada</li>
-            <li>✓ Evidencia adjuntada</li>
-            <li>◌ Esperando revisión presencial</li>
-            <li>◌ Revisión por seguridad</li>
-          </ul>
-
-          <div class="timeline-block compact">
-            <h3 class="mini-title">Historial</h3>
-            <ul class="timeline small">
-              <li class="done">Solicitud enviada</li>
-              <li class="done">Validación de identidad</li>
-              <li class="current">Evaluación del objeto</li>
-              <li>Entrega aprobada</li>
-            </ul>
-          </div>
+          <p>El personal de seguridad revisará la reclamación y la evidencia adjunta.</p>
         </div>
       </aside>
     </div>
   </main>
 
-  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE
-  <script src="app.js"></script>
-  <script src="api.js"></script>
+  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+  <script src="assets/api.js"></script>
 </body>
 </html>

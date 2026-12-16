@@ -49,6 +49,7 @@ try {
         moneda          = $script:Config.moneda
         costo_hora_humano     = $script:HourlyCost
         horas_por_persona_mes = $script:HoursPerPM
+        horas_historicas_sin_desglose = $script:Config.horas_historicas_sin_desglose
         kit_version     = $script:KitVersion
         anonimizado     = [bool]$Anonimizar
         fecha_exportacion = (Get-Date).ToString('yyyy-MM-dd')
@@ -70,6 +71,11 @@ try {
         }
     }
     Write-CsvFile (Join-Path $staging 'registro-esfuerzo.csv') $sessions $script:LogColumns
+
+    $estimatedSessions = Join-Path $dataDir 'sesiones-estimadas.csv'
+    if (Test-Path -LiteralPath $estimatedSessions) {
+        Copy-Item -LiteralPath $estimatedSessions -Destination (Join-Path $staging 'registro-esfuerzo-estimado.csv')
+    }
 
     $outDir = Join-Path $dataDir 'salidas'
     $zip = Join-Path $outDir "dataset-$safeName-$stamp.zip"

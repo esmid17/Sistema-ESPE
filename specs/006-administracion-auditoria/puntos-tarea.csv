@@ -1,0 +1,5 @@
+tarea,completada,paralela,historia,seccion,descripcion,tipo,complejidad,puntos,clasificado_por,origen,eliminada
+T001,si,no,US1,Phase 1: Comportamiento implementado,Consultar indicadores agregados y reportes por estado.,logica,media,5,heuristica,plan,no
+T002,si,no,US1,Phase 1: Comportamiento implementado,Crear categorías únicas y consultar el catálogo activo.,logica,media,5,heuristica,plan,no
+T003,si,no,US1,Phase 1: Comportamiento implementado,Cambiar roles permitidos desde una cuenta administradora.,logica,media,5,heuristica,plan,no
+T004,si,no,US1,Phase 1: Comportamiento implementado,Consultar los eventos recientes de auditoría con control de acceso.,logica,media,5,heuristica,plan,no

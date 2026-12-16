@@ -109,7 +109,10 @@ function Add-EffortColumns([System.Collections.IDictionary]$row, $entries) {
                                     ForEach-Object { if ($_.nivel_razonamiento) { "$($_.modelo_ia):$($_.nivel_razonamiento)" } else { $_.modelo_ia } } |
                                     Select-Object -Unique) -join ';')
     $row['sesiones']           = $entries.Count
-    $row['sesiones_sin_horas'] = @($entries | Where-Object { [string]::IsNullOrWhiteSpace($_.horas_humano) }).Count
+    $missingHours = if ($entries) {
+        @($entries | Where-Object { [string]::IsNullOrWhiteSpace($_.horas_humano) }).Count
+    } else { 0 }
+    $row['sesiones_sin_horas'] = $missingHours
 }
 
 # --- Esfuerzo registrado ---------------------------------------------------
@@ -188,6 +191,14 @@ foreach ($key in $calendar.Keys) { $project[$key] = $calendar[$key] }
 $totalSurviving = [int](($surviving.Values | Measure-Object -Sum).Sum)
 Add-WasteColumns $project (Get-LocSummary $repoRoot @('--all')) $totalSurviving
 Add-EffortColumns $project $effort
+$historicalHours = ConvertTo-Number $script:Config.horas_historicas_sin_desglose
+if ($null -eq $historicalHours) { $historicalHours = 0.0 }
+$project['horas_historicas_sin_desglose'] = $historicalHours
+$project['h_humano_historico_sin_desglose'] = $historicalHours
+$project['h_humano_total'] += $historicalHours
+$project['persona_mes'] = [math]::Round($project['h_humano_total'] / $script:HoursPerPM, 4)
+$project['costo_humano'] = [math]::Round($project['h_humano_total'] * $script:HourlyCost, 2)
+$project['costo_total'] = [math]::Round($project['costo_humano'] + $project['costo_ia'], 2)
 
 # --- Salidas ---------------------------------------------------------------
 if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir | Out-Null }

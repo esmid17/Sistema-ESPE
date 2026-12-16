@@ -1,0 +1,4 @@
+tarea,completada,paralela,historia,seccion,descripcion,tipo,complejidad,puntos,clasificado_por,origen,eliminada
+T001,si,no,US1,Phase 1: Comportamiento implementado,Consultar el reporte y sus eventos asociados por identificador.,logica,media,5,heuristica,plan,no
+T002,si,no,US1,Phase 1: Comportamiento implementado,"Ordenar reclamaciones, custodias y entregas para su seguimiento.",interfaz,media,5,heuristica,plan,no
+T003,si,no,US1,Phase 1: Comportamiento implementado,Informar cuando el reporte solicitado no existe.,interfaz,media,5,heuristica,plan,no

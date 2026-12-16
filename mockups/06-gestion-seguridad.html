@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de gestión | Sistema ESPE</title>
+  <link rel="stylesheet" href="assets/estilos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="02-registro-objeto.html" aria-label="Sistema ESPE, inicio">
+        <div class="brand-mark" aria-hidden="true">E</div>
+        <div>
+          <div class="brand-name">ESPE</div>
+          <div class="brand-caption">Universidad de las Fuerzas Armadas</div>
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="system-name">SISTEMA DE GESTIÓN DE OBJETOS<br>PERDIDOS Y ENCONTRADOS - ESPE</div>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="02-registro-objeto.html">⌂ Inicio</a>
+        <a href="03-busqueda.html">⌕ Buscar reclamos / objetos</a>
+        <a class="active" href="06-gestion-seguridad.html">▤ Panel de gestión</a>
+        <a href="04-reclamaciones.html">⚑ Reclamaciones</a>
+        <a href="07-administracion-auditoria.html">▣ Auditoría</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page page-wide">
+    <h1 class="page-heading"><span class="heading-icon" aria-hidden="true">⬟</span> PANEL DE CONTROL OPERATIVO — PERSONAL DE SEGURIDAD</h1>
+
+    <section class="data-card">
+      <h2 class="section-title">RECLAMACIONES RECIBIDAS</h2>
+      <form id="claim-search" class="search-panel">
+        <label for="reclamo">Buscar por código de reclamación u objeto:</label>
+        <input id="reclamo" name="reclamo" type="search" placeholder="REC-... u OBJ-...">
+        <button class="btn btn-primary" type="submit">⌕ Buscar</button>
+      </form>
+      <div id="claims-list" class="report-list" aria-live="polite"></div>
+    </section>
+
+    <section class="data-card">
+      <h2 class="section-title">▤ REPORTE Y PERSONA RECLAMANTE</h2>
+      <div class="details-grid">
+        <div class="detail-label">Código objeto:</div>
+        <div class="detail-value" id="claim-report-id">Selecciona una reclamación</div>
+        <div class="detail-label">Categoría:</div>
+        <div class="detail-value" id="claim-report-category">--</div>
+        <div class="detail-label">Objeto:</div>
+        <div class="detail-value" id="claim-report-title">--</div>
+        <div class="detail-label">Zona:</div>
+        <div class="detail-value" id="claim-report-zone">--</div>
+        <div class="detail-label">Reclamante:</div>
+        <div class="detail-value" id="claimant-name">--</div>
+        <div class="detail-label">Identificación:</div>
+        <div class="detail-value" id="claimant-id">--</div>
+        <div class="detail-label">Estado:</div>
+        <div class="detail-value" id="claim-state">--</div>
+      </div>
+    </section>
+
+    <section class="data-card">
+      <h2 class="section-title">REVISIÓN DE LA RECLAMACIÓN</h2>
+      <p>Selecciona una reclamación y registra el resultado de la verificación.</p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" data-review-state="aprobada">Aprobar</button>
+        <button class="btn btn-danger" type="button" data-review-state="rechazada">Rechazar</button>
+      </div>
+    </section>
+
+    <section class="data-card">
+      <h2 class="section-title">REGISTRAR CUSTODIA</h2>
+      <form id="custody-form">
+        <div class="form-grid">
+          <label class="field-label" for="custody-location">Ubicación en bodega:</label>
+          <div class="field"><input id="custody-location" name="ubicacion" type="text" required></div>
+          <label class="field-label" for="custody-custodian">Código del custodio:</label>
+          <div class="field"><input id="custody-custodian" name="custodio" type="text" required></div>
+          <label class="field-label" for="custody-notes">Observaciones:</label>
+          <div class="field"><textarea id="custody-notes" name="observaciones"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Registrar custodia</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="data-card">
+      <h2 class="section-title">REGISTRAR ENTREGA</h2>
+      <form id="delivery-form">
+        <div class="form-grid">
+          <label class="field-label" for="receiver-name">Nombre del receptor:</label>
+          <div class="field"><input id="receiver-name" name="receptor_nombre" type="text" required></div>
+          <label class="field-label" for="receiver-id">Identificación del receptor:</label>
+          <div class="field"><input id="receiver-id" name="receptor_identificacion" type="text" required></div>
+          <label class="field-label" for="delivery-notes">Observaciones:</label>
+          <div class="field"><textarea id="delivery-notes" name="observaciones"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Registrar entrega y cerrar caso</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+  <script src="assets/api.js"></script>
+</body>
+</html>

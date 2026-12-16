@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administración y auditoría | Sistema ESPE</title>
+  <link rel="stylesheet" href="assets/estilos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="02-registro-objeto.html" aria-label="Sistema ESPE, inicio">
+        <div class="brand-mark" aria-hidden="true">E</div>
+        <div>
+          <div class="brand-name">ESPE</div>
+          <div class="brand-caption">Universidad de las Fuerzas Armadas</div>
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div class="system-name">SISTEMA DE GESTIÓN DE OBJETOS<br>PERDIDOS Y ENCONTRADOS - ESPE</div>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="02-registro-objeto.html">⌂ Inicio</a>
+        <a href="03-busqueda.html">⌕ Consultas</a>
+        <a href="06-gestion-seguridad.html">▤ Seguridad</a>
+        <a class="active" href="07-administracion-auditoria.html">▣ Auditoría</a>
+        <a href="01-cuentas.html">♙ Cuentas</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page page-wide">
+    <h1 class="page-heading"><span class="heading-icon" aria-hidden="true">▣</span> ADMINISTRACIÓN Y AUDITORÍA</h1>
+
+    <section class="admin-summary-grid">
+      <div class="summary-card accent-green">
+        <span class="summary-label">Usuarios activos</span>
+        <strong>—</strong>
+        <small></small>
+      </div>
+      <div class="summary-card accent-blue">
+        <span class="summary-label">Casos abiertos</span>
+        <strong>—</strong>
+        <small></small>
+      </div>
+      <div class="summary-card accent-gold">
+        <span class="summary-label">Entregas confirmadas</span>
+        <strong>—</strong>
+        <small></small>
+      </div>
+      <div class="summary-card accent-red">
+        <span class="summary-label">Reclamaciones pendientes</span>
+        <strong>—</strong>
+        <small></small>
+      </div>
+    </section>
+
+    <div class="admin-grid">
+      <section class="panel">
+        <h2 class="section-title">▤ ROLES Y PERMISOS</h2>
+        <table class="data-table" id="users-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title">▣ CATEGORÍAS DEL SISTEMA</h2>
+        <table class="data-table" id="categories-table">
+          <thead>
+            <tr>
+              <th>Categoría</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <form id="category-form" class="form-actions">
+          <label for="category-name" class="field-label">Nueva categoría:</label>
+          <input id="category-name" name="nombre" type="text" required>
+          <button type="submit" class="btn btn-primary">Crear</button>
+        </form>
+      </section>
+
+      <section class="panel panel-wide">
+        <h2 class="section-title">🧾 EVENTOS DE AUDITORÍA</h2>
+        <table class="data-table audit-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Usuario</th>
+              <th>Evento</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">Sistema de Gestión de Objetos Perdidos y Encontrados · ESPE</footer>
+  <script src="assets/api.js"></script>
+</body>
+</html>

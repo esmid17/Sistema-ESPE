@@ -1,0 +1,5 @@
+tarea,completada,paralela,historia,seccion,descripcion,tipo,complejidad,puntos,clasificado_por,origen,eliminada
+T001,si,no,US1,Phase 1: Comportamiento implementado,Autorizar la revisión de reclamaciones por seguridad y administración.,logica,media,5,heuristica,plan,no
+T002,si,no,US1,Phase 1: Comportamiento implementado,Registrar recepciones y mantener una sola custodia activa por reporte.,logica,media,5,heuristica,plan,no
+T003,si,no,US1,Phase 1: Comportamiento implementado,Validar reclamación aprobada y custodia antes de registrar una entrega.,logica,media,5,heuristica,plan,no
+T004,si,no,US1,Phase 1: Comportamiento implementado,"Guardar la entrega, cerrar custodia y actualizar el estado del reporte.",logica,media,5,heuristica,plan,no

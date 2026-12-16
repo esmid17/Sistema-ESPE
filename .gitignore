@@ -4,3 +4,26 @@ metricas/.sesion-activa.json
 metricas/.ultima-actividad
 metricas/salidas/
 
+# Local secrets, environment files, and generated data
+.env*
+!.env.example
+.envrc
+/secrets/
+.secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.sqlite
+*.sqlite3
+.venv/
+__pycache__/
+*.py[cod]
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Credenciales de prueba locales
+*.local.md

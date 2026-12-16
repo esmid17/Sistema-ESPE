@@ -1,0 +1,4 @@
+tarea,completada,paralela,historia,seccion,descripcion,tipo,complejidad,puntos,clasificado_por,origen,eliminada
+T001,si,no,US1,Phase 1: Comportamiento implementado,"Validar los campos, el correo institucional y la contraseña de registro.",logica,media,5,heuristica,plan,no
+T002,si,no,US1,Phase 1: Comportamiento implementado,Guardar cuentas únicas con contraseña protegida y rol inicial de comunidad.,logica,media,5,heuristica,plan,no
+T003,si,no,US1,Phase 1: Comportamiento implementado,Autenticar cuentas activas y registrar intentos de inicio de sesión.,logica,media,5,heuristica,plan,no

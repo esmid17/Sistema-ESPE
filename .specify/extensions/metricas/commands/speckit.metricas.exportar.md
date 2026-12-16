@@ -17,6 +17,8 @@ $ARGUMENTS
 
 Pregunte si desea anonimizar (recomendado si el dataset sale de la organizacion): reemplaza el
 nombre del desarrollador por un hash y elimina las columnas de texto libre.
+Si existe `metricas/sesiones-estimadas.csv`, el ZIP la incluye aparte como
+`registro-esfuerzo-estimado.csv`; no se mezcla con las sesiones observadas ni se usa para calibrar.
 
 - **Windows**: `powershell -NoProfile -ExecutionPolicy Bypass -File .specify/extensions/metricas/scripts/powershell/exportar.ps1 [-Anonimizar]`
 - **Linux/macOS**: `pwsh -NoProfile -File .specify/extensions/metricas/scripts/powershell/exportar.ps1 [-Anonimizar]`
