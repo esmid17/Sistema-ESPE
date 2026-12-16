@@ -49,6 +49,7 @@ repositorios. Si el puerto PostgreSQL `5432` está ocupado o bloqueado localment
 
 ## Documentación del proyecto
 
+- [Contexto y estructura para desarrolladores e IA](CONTEXTO_PROYECTO.md)
 - [Formalización del proyecto](<docs/FormalizacionProyecto_Grupo06.pdf>)
 - [Prompt de estimación](<docs/Promt Estimacion proyecto.pdf>)
 
