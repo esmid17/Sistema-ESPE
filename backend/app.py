@@ -1064,11 +1064,17 @@ def estimate_metrics():
 @require_auth(["administrador"])
 def change_role(user_id):
     data = request.get_json(silent=True) or {}
-    if data.get("rol") not in ("comunidad", "seguridad", "administrador"):
+    if data.get("rol") == "administrador":
+        # Nadie puede elevar privilegios a administrador desde el sistema.
+        return jsonify(error="No se puede asignar el rol de administrador"), 403
+    if data.get("rol") not in ("comunidad", "seguridad"):
         return jsonify(error="Rol inválido"), 400
     db = get_db()
-    if not db.execute("SELECT id FROM users WHERE id=?", (user_id,)).fetchone():
+    target = db.execute("SELECT id,rol FROM users WHERE id=?", (user_id,)).fetchone()
+    if not target:
         return jsonify(error="Usuario no encontrado"), 404
+    if target["rol"] == "administrador":
+        return jsonify(error="No se puede modificar el rol de un administrador"), 403
     db.execute("UPDATE users SET rol=? WHERE id=?", (data["rol"], user_id))
     db.commit()
     audit(g.current_user["correo"], f"Cambio de rol al usuario {user_id}", data["rol"], g.current_user["id"])
@@ -1141,7 +1147,15 @@ def download_evidence(claim_id):
     if not claim["evidencia"]:
         return jsonify(error="La reclamación no tiene evidencia adjunta"), 404
     audit(g.current_user["correo"], f"Consulta de evidencia privada {claim['id']}", "Consultada", g.current_user["id"])
-    response = send_from_directory(UPLOAD_DIR, claim["evidencia"], max_age=0)
+    # Las evidencias guardadas antes de corregir el nombre no tienen extensión: el tipo se deduce del contenido.
+    mimetype = None
+    if "." not in claim["evidencia"]:
+        with open(os.path.join(UPLOAD_DIR, claim["evidencia"]), "rb") as handle:
+            inicio = handle.read(8)
+        firmas = {".png": "image/png", ".jpg": "image/jpeg", ".pdf": "application/pdf"}
+        mimetype = next((firmas[ext] for ext, sigs in EVIDENCE_SIGNATURES.items()
+                         if ext in firmas and inicio.startswith(sigs)), "application/octet-stream")
+    response = send_from_directory(UPLOAD_DIR, claim["evidencia"], max_age=0, mimetype=mimetype)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response

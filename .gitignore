@@ -27,6 +27,7 @@ frontend/dist/
 
 # Credenciales de prueba locales
 *.local.md
+*.local.json
 
 # Evidencias privadas de las reclamaciones (datos personales)
 backend/data/evidencias/

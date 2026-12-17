@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Sistema ESPE (Docker)",
+      "Group": "Sistema ESPE",
+      "Host": "127.0.0.1",
+      "Port": 5433,
+      "MaintenanceDB": "sistema_espe",
+      "Username": "espe",
+      "SSLMode": "prefer",
+      "Comment": "Base PostgreSQL del contenedor sistema-espe-postgres-1. Contraseña: POSTGRES_PASSWORD del archivo .env"
+    }
+  }
+}

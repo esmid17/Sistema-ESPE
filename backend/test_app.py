@@ -170,6 +170,18 @@ class SistemaEspeTestCase(unittest.TestCase):
         finally:
             app_module.TOKEN_MAX_AGE_SECONDS = original
 
+    def test_admin_cannot_grant_or_change_admin_role(self):
+        admin = self.admin_headers()
+        self.register_and_login("ROLES1")
+        users = self.client.get("/api/admin/users", headers=admin).get_json()
+        alumno = next(u for u in users if u["correo"] == "roles1@espe.edu.ec")
+        admin_user = next(u for u in users if u["rol"] == "administrador")
+        rol = lambda uid, nuevo: self.client.post(f"/api/users/{uid}/role", headers=admin, json={"rol": nuevo})
+        self.assertEqual(rol(alumno["id"], "administrador").status_code, 403)
+        self.assertEqual(rol(admin_user["id"], "comunidad").status_code, 403)
+        self.assertEqual(rol(alumno["id"], "seguridad").status_code, 200)
+        self.assertEqual(rol(alumno["id"], "comunidad").status_code, 200)
+
     def test_only_security_reviews_holds_and_delivers(self):
         security = self.auth_headers(self.login())
         report_id = self.found_report(security)
@@ -239,6 +251,16 @@ class SistemaEspeTestCase(unittest.TestCase):
         self.assertEqual(propia.status_code, 200)
         propia.close()
         self.assertEqual(self.client.get(url, headers=otro).status_code, 403)
+        # Evidencia antigua guardada sin extensión: se sirve con el tipo deducido del contenido.
+        with app.app_context():
+            db = app_module.get_db()
+            db.execute("UPDATE claims SET evidencia=? WHERE id=?", ("antigua-sin-extensionpng", claim_id))
+            db.commit()
+        with open(os.path.join(app_module.UPLOAD_DIR, "antigua-sin-extensionpng"), "wb") as handle:
+            handle.write(png)
+        antigua = self.client.get(url, headers=security)
+        self.assertEqual(antigua.mimetype, "image/png")
+        antigua.close()
         self.assertEqual(self.client.get(url, headers=self.admin_headers()).status_code, 403)
 
     def test_metrics_session_is_saved_in_speckit_csv_format(self):

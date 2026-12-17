@@ -8,7 +8,7 @@ import { EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui.j
 
 const SECCIONES = {
   indicadores: { titulo: 'Reportes de gestión', subtitulo: 'Indicadores de seguimiento sobre objetos, reclamaciones y devoluciones (RF-018).' },
-  usuarios: { titulo: 'Usuarios y roles', subtitulo: 'Asigna los roles de Seguridad y Administración. Las cuentas nuevas son de la comunidad.' },
+  usuarios: { titulo: 'Usuarios y roles', subtitulo: 'Asigna o retira el rol de Seguridad. Las cuentas nuevas son de la comunidad y el rol de administrador no se asigna desde el sistema.' },
   categorias: { titulo: 'Categorías', subtitulo: 'Clasificación de los objetos para búsquedas y coincidencias.' },
   auditoria: { titulo: 'Auditoría', subtitulo: 'Eventos relevantes con fecha, usuario y resultado (RF-016). Solo lectura.' }
 };
@@ -119,9 +119,8 @@ function Usuarios({ usuarios, onChange }) {
     `${u.nombre} ${u.correo} ${u.identificacion}`.toLowerCase().includes(texto.toLowerCase()));
   const conteo = useMemo(() => Object.keys(ROLES).map(r => [r, usuarios.filter(u => u.rol === r).length]), [usuarios]);
 
+  // Solo se alterna entre Comunidad y Seguridad: nadie puede asignar ni quitar el rol de administrador.
   async function cambiarRol(u, nuevo) {
-    if (u.id === user.id && nuevo !== 'administrador' &&
-      !window.confirm('Vas a quitarte el rol de administrador y perderás acceso a esta sección. ¿Continuar?')) return;
     setGuardando(u.id);
     try {
       await cuentas.cambiarRol(u.id, nuevo);
@@ -158,10 +157,17 @@ function Usuarios({ usuarios, onChange }) {
                 <td>{formatearFecha(u.created_at)}</td>
                 <td>{u.active ? <span className="badge badge-green">Activo</span> : <span className="badge badge-gray">Inactivo</span>}</td>
                 <td>
-                  <select aria-label={`Rol de ${u.nombre}`} value={u.rol} disabled={guardando === u.id}
-                    onChange={e => cambiarRol(u, e.target.value)}>
-                    {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
+                  {u.rol === 'administrador' ? (
+                    <span className="badge badge-gray" title="El rol de administrador no se puede asignar ni modificar desde el sistema">
+                      {ROLES.administrador}{u.id === user.id ? ' (tú)' : ''}
+                    </span>
+                  ) : (
+                    <select aria-label={`Rol de ${u.nombre}`} value={u.rol} disabled={guardando === u.id}
+                      onChange={e => cambiarRol(u, e.target.value)}>
+                      <option value="comunidad">{ROLES.comunidad}</option>
+                      <option value="seguridad">{ROLES.seguridad}</option>
+                    </select>
+                  )}
                 </td>
               </tr>
             ))}
