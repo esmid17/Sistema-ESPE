@@ -1,18 +1,25 @@
 import csv
+import hashlib
+import hmac
 import json
 import math
 import os
 import re
+import secrets
+import smtplib
 import sqlite3
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from functools import wraps
 
+import jwt
 from flask import Flask, g, jsonify, request, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
+
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend", "dist")
@@ -190,6 +197,17 @@ def init_db():
         nombre TEXT UNIQUE NOT NULL,
         active BOOLEAN NOT NULL DEFAULT TRUE
     );
+        CREATE TABLE IF NOT EXISTS user_verifications (
+        id {generated_primary_key},
+        user_id INTEGER NOT NULL,
+        codigo_hash TEXT NOT NULL,
+        expira_en TEXT NOT NULL,
+        intentos INTEGER NOT NULL DEFAULT 0,
+        usado BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    );
+
     """.format(generated_primary_key=generated_primary_key))
 
     if db.execute("SELECT COUNT(*) AS count FROM users").fetchone()["count"] == 0:
@@ -321,6 +339,74 @@ def audit(usuario, evento, resultado, user_id=None):
                (user_id, usuario, evento, resultado, datetime.now().isoformat(timespec="seconds")))
     db.commit()
 
+OTP_EXPIRATION_MINUTES = 10
+OTP_MAX_ATTEMPTS = 5
+
+
+def get_otp_pepper():
+    return (os.environ.get("OTP_PEPPER") or app.config["SECRET_KEY"]).encode("utf-8")
+
+
+def generate_otp_code():
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def hash_otp_code(code):
+    return hmac.new(get_otp_pepper(), code.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def verify_otp_hash(code, expected_hash):
+    if not re.fullmatch(r"\d{6}", str(code or "")) or not re.fullmatch(r"[a-f0-9]{64}", str(expected_hash or "")):
+        return False
+    actual_hash = hash_otp_code(str(code))
+    return hmac.compare_digest(actual_hash, expected_hash)
+
+
+def send_verification_email(recipient, nombre, code):
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    if not smtp_host or app.config.get("TESTING"):
+        return
+    smtp_port = int(os.environ.get("SMTP_PORT", "1025"))
+    sender = os.environ.get("SMTP_FROM", "no-reply@espe.edu.ec")
+    msg = EmailMessage()
+    msg["Subject"] = "Código de verificación - Sistema Objetos Perdidos ESPE"
+    msg["From"] = sender
+    msg["To"] = recipient
+    msg.set_content(
+        f"Hola {nombre},\n\n"
+        f"Tu código de verificación de 6 dígitos es: {code}\n"
+        f"Este código caduca en {OTP_EXPIRATION_MINUTES} minutos.\n\n"
+        "Universidad de las Fuerzas Armadas ESPE"
+    )
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=5) as server:
+        server.send_message(msg)
+
+
+def issue_otp_for_user(db, user_id, correo, nombre):
+    code = generate_otp_code()
+    now = datetime.now(timezone.utc)
+    expires_at = (now + timedelta(minutes=OTP_EXPIRATION_MINUTES)).isoformat()
+    db.execute("UPDATE user_verifications SET usado=TRUE WHERE user_id=? AND usado=FALSE", (user_id,))
+    db.execute(
+        "INSERT INTO user_verifications(user_id, codigo_hash, expira_en, intentos, usado, created_at) VALUES(?,?,?,0,FALSE,?)",
+        (user_id, hash_otp_code(code), expires_at, now.isoformat())
+    )
+    send_verification_email(correo, nombre, code)
+    return code
+
+
+def create_access_token(user):
+    minutes = int(os.environ.get("JWT_EXPIRES_MINUTES", "30"))
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user["id"]),
+        "identificacion": user["identificacion"],
+        "correo": user["correo"],
+        "rol": user["rol"],
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=minutes)).timestamp()),
+    }
+    return jwt.encode(payload, app.config["SECRET_KEY"], algorithm="HS256")
 
 def require_auth(roles=None):
     def decorator(fn):
@@ -329,16 +415,25 @@ def require_auth(roles=None):
             value = request.headers.get("Authorization", "")
             if not value.startswith("Bearer "):
                 return jsonify(error="Autenticación requerida"), 401
-            user_id = value.replace("Bearer ", "", 1)
-            user = get_db().execute("SELECT * FROM users WHERE identificacion=? AND active=TRUE", (user_id,)).fetchone()
+            token = value.replace("Bearer ", "", 1).strip()
+            try:
+                payload = jwt.decode(token, app.config["SECRET_KEY"], algorithms=["HS256"])
+                user_id = int(payload["sub"])
+            except (jwt.PyJWTError, KeyError, ValueError):
+                return jsonify(error="Token inválido o expirado"), 401
+            user = get_db().execute(
+                "SELECT * FROM users WHERE id=? AND active=TRUE AND verified=TRUE",
+                (user_id,)
+            ).fetchone()
             if not user:
-                return jsonify(error="Credenciales inválidas"), 401
+                return jsonify(error="Credenciales inválidas o cuenta no verificada"), 401
             if roles and user["rol"] not in roles:
                 return jsonify(error="No autorizado para esta acción"), 403
             g.current_user = user
             return fn(*args, **kwargs)
         return wrapper
     return decorator
+
 
 
 def serve_frontend_index():
@@ -380,12 +475,77 @@ def register_user():
     if db.execute("SELECT id FROM users WHERE identificacion=? OR correo=?", (identificacion, correo)).fetchone():
         return jsonify(error="La identificación o el correo ya están registrados"), 409
     now = datetime.now().isoformat(timespec="seconds")
-    cursor = db.execute("INSERT INTO users(nombre,identificacion,correo,password_hash,rol,verified,created_at) VALUES(?,?,?,?,?,FALSE,?) RETURNING id",
-                        (nombre, identificacion, correo, generate_password_hash(password), "comunidad", now))
+    cursor = db.execute(
+        "INSERT INTO users(nombre,identificacion,correo,password_hash,rol,verified,created_at) VALUES(?,?,?,?,?,FALSE,?) RETURNING id",
+        (nombre, identificacion, correo, generate_password_hash(password), "comunidad", now)
+    )
     user_id = cursor.fetchone()["id"]
+    issue_otp_for_user(db, user_id, correo, nombre)
     db.commit()
-    audit(correo, "Registro de cuenta", "Pendiente de verificación", user_id)
-    return jsonify(message="Cuenta creada", user_id=user_id), 201
+    audit(correo, "Registro de cuenta", "Pendiente de verificación OTP", user_id)
+    return jsonify(message="Cuenta creada. Revisa tu correo para ingresar el código de 6 dígitos.", user_id=user_id, correo=correo), 201
+
+
+@app.post("/api/users/verify")
+def verify_user():
+    data = request.get_json(silent=True) or {}
+    correo = str(data.get("correo", "")).strip().lower()
+    codigo = str(data.get("codigo", "")).strip()
+    if not correo or not codigo:
+        return jsonify(error="Ingresa tu correo y el código de 6 dígitos"), 400
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE correo=? AND active=TRUE", (correo,)).fetchone()
+    if not user:
+        return jsonify(error="Cuenta no encontrada"), 404
+    if user["verified"]:
+        return jsonify(message="La cuenta ya se encuentra verificada"), 200
+    verif = db.execute(
+        "SELECT * FROM user_verifications WHERE user_id=? AND usado=FALSE ORDER BY id DESC LIMIT 1",
+        (user["id"],)
+    ).fetchone()
+    if not verif:
+        return jsonify(error="No hay un código activo. Solicita uno nuevo."), 400
+    if datetime.now(timezone.utc) > datetime.fromisoformat(verif["expira_en"]):
+        db.execute("UPDATE user_verifications SET usado=TRUE WHERE id=?", (verif["id"],))
+        db.commit()
+        return jsonify(error="El código ha expirado. Solicita uno nuevo."), 400
+    if verif["intentos"] >= OTP_MAX_ATTEMPTS:
+        db.execute("UPDATE user_verifications SET usado=TRUE WHERE id=?", (verif["id"],))
+        db.commit()
+        return jsonify(error="Se superó el máximo de intentos permitidos. Solicita un nuevo código."), 400
+    if not verify_otp_hash(codigo, verif["codigo_hash"]):
+        nuevos_intentos = verif["intentos"] + 1
+        db.execute(
+            "UPDATE user_verifications SET intentos=?, usado=? WHERE id=?",
+            (nuevos_intentos, nuevos_intentos >= OTP_MAX_ATTEMPTS, verif["id"])
+        )
+        db.commit()
+        audit(correo, "Verificación OTP", f"Código incorrecto (intento {nuevos_intentos})", user["id"])
+        return jsonify(error="Código de verificación incorrecto"), 400
+
+    db.execute("UPDATE user_verifications SET usado=TRUE WHERE id=?", (verif["id"],))
+    db.execute("UPDATE users SET verified=TRUE WHERE id=?", (user["id"],))
+    db.commit()
+    audit(correo, "Verificación OTP", "Correo verificado", user["id"])
+    return jsonify(message="Correo verificado correctamente. Ya puedes iniciar sesión."), 200
+
+
+@app.post("/api/users/resend-code")
+def resend_verification_code():
+    data = request.get_json(silent=True) or {}
+    correo = str(data.get("correo", "")).strip().lower()
+    if not correo:
+        return jsonify(error="Ingresa tu correo institucional"), 400
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE correo=? AND active=TRUE", (correo,)).fetchone()
+    if not user:
+        return jsonify(error="Cuenta no encontrada"), 404
+    if user["verified"]:
+        return jsonify(error="Esta cuenta ya está verificada"), 400
+    issue_otp_for_user(db, user["id"], user["correo"], user["nombre"])
+    db.commit()
+    audit(correo, "Reenvío de código OTP", "Enviado", user["id"])
+    return jsonify(message="Se envió un nuevo código de 6 dígitos a tu correo."), 200
 
 
 @app.post("/api/users/login")
@@ -397,8 +557,17 @@ def login():
     if not user or not check_password_hash(user["password_hash"], password):
         audit(correo or "desconocido", "Inicio de sesión", "Rechazado")
         return jsonify(error="Correo o contraseña incorrectos"), 401
+    if not user["verified"]:
+        audit(user["correo"], "Inicio de sesión", "Bloqueado: correo sin verificar", user["id"])
+        return jsonify(error="Debes verificar tu correo con el código de 6 dígitos antes de iniciar sesión.", requires_verification=True), 403
+    token = create_access_token(user)
     audit(user["correo"], "Inicio de sesión", "Exitoso", user["id"])
-    return jsonify(token=user["identificacion"], user={k:user[k] for k in ("id","nombre","identificacion","correo","rol","verified")})
+    return jsonify(
+        token=token,
+        token_type="Bearer",
+        expires_in=int(os.environ.get("JWT_EXPIRES_MINUTES", "30")) * 60,
+        user={k: user[k] for k in ("id", "nombre", "identificacion", "correo", "rol", "verified")}
+    )
 
 
 @app.get("/api/categories")
@@ -1063,8 +1232,8 @@ def health():
 
 MICROSERVICE_ENDPOINTS = {
     "accounts": {
-        "register_user", "login", "change_role", "admin_users", "admin_summary",
-        "admin_reports", "audit_list",
+        "register_user", "verify_user", "resend_verification_code", "login",
+        "change_role", "admin_users", "admin_summary", "admin_reports", "audit_list",
     },
     "reports": {
         "categories", "create_report", "search_reports", "get_report", "create_category",

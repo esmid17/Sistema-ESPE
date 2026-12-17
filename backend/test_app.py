@@ -4,10 +4,12 @@ import shutil
 import tempfile
 import unittest
 import uuid
+from datetime import datetime, timedelta, timezone
 
 TEST_ADMIN_PASSWORD = "test-admin-password"
 TEST_SECURITY_PASSWORD = "test-security-password"
-os.environ["SECRET_KEY"] = "test-secret-key"
+os.environ["SECRET_KEY"] = "test-secret-key-with-at-least-32-bytes-len"
+os.environ["OTP_PEPPER"] = "test-otp-pepper-with-at-least-32-bytes-len"
 os.environ["INITIAL_ADMIN_PASSWORD"] = TEST_ADMIN_PASSWORD
 os.environ["INITIAL_SECURITY_PASSWORD"] = TEST_SECURITY_PASSWORD
 
@@ -59,6 +61,72 @@ class SistemaEspeTestCase(unittest.TestCase):
         token = self.login("admin@espe.edu.ec", TEST_ADMIN_PASSWORD)
         return self.auth_headers(token)
 
+    def register_and_verify(self, client, nombre, identificacion, correo, password, extra=None):
+        payload = {
+            "nombre": nombre,
+            "identificacion": identificacion,
+            "correo": correo,
+            "password": password,
+            **(extra or {}),
+        }
+        reg = client.post("/api/users/register", json=payload)
+        self.assertEqual(reg.status_code, 201)
+
+        # Antes de verificar, el login debe rechazarse con 403
+        blocked = client.post("/api/users/login", json={"correo": correo, "password": password})
+        self.assertEqual(blocked.status_code, 403)
+
+        # Emitir un código conocido en contexto de app para verificar el flujo HTTP
+        with app.app_context():
+            db = app_module.get_db()
+            user = db.execute("SELECT id, nombre FROM users WHERE correo=?", (correo,)).fetchone()
+            code = app_module.issue_otp_for_user(db, user["id"], correo, user["nombre"])
+            db.commit()
+
+        # Código incorrecto devuelve 400
+        wrong = client.post("/api/users/verify", json={"correo": correo, "codigo": "000000" if code != "000000" else "999999"})
+        self.assertEqual(wrong.status_code, 400)
+
+        # Código correcto devuelve 200 y reutilizarlo devuelve 200 (ya verificada)
+        ok = client.post("/api/users/verify", json={"correo": correo, "codigo": code})
+        self.assertEqual(ok.status_code, 200)
+        return reg
+
+    def test_otp_generation_and_hmac_verification(self):
+        code = app_module.generate_otp_code()
+        self.assertRegex(code, r"^\d{6}$")
+        digest = app_module.hash_otp_code(code)
+        self.assertRegex(digest, r"^[a-f0-9]{64}$")
+        self.assertTrue(app_module.verify_otp_hash(code, digest))
+        self.assertFalse(app_module.verify_otp_hash("12345", digest))
+        self.assertFalse(app_module.verify_otp_hash("000000" if code != "000000" else "999999", digest))
+
+    def test_otp_expiration_and_max_attempts(self):
+        correo = "otp-limits@espe.edu.ec"
+        self.client.post("/api/users/register", json={
+            "nombre": "Usuario OTP",
+            "identificacion": "OTP-001",
+            "correo": correo,
+            "password": "Prueba123*"
+        })
+
+        # Simular 5 intentos fallidos
+        for _ in range(5):
+            resp = self.client.post("/api/users/verify", json={"correo": correo, "codigo": "111111"})
+            self.assertEqual(resp.status_code, 400)
+
+        # Reenviar código y simular expiración
+        resend = self.client.post("/api/users/resend-code", json={"correo": correo})
+        self.assertEqual(resend.status_code, 200)
+        with app.app_context():
+            db = app_module.get_db()
+            expired = (datetime.now(timezone.utc) - timedelta(minutes=11)).isoformat()
+            db.execute("UPDATE user_verifications SET expira_en=? WHERE usado=FALSE", (expired,))
+            db.commit()
+        expired_resp = self.client.post("/api/users/verify", json={"correo": correo, "codigo": "123456"})
+        self.assertEqual(expired_resp.status_code, 400)
+        self.assertIn("expirado", expired_resp.get_json()["error"].lower())
+
     def test_database_requires_postgresql_or_an_explicit_test_database(self):
         original_database = app_module.DATABASE
         app_module.DATABASE = ""
@@ -77,6 +145,7 @@ class SistemaEspeTestCase(unittest.TestCase):
 
     def test_complete_delivery_flow(self):
         token = self.login()
+        self.assertEqual(len(token.split(".")), 3)  # Token JWT firmado (header.payload.signature)
         headers = self.auth_headers(token)
         report = self.client.post("/api/reports", headers=headers, json={
             "tipo": "encontrado", "categoria": "Otros", "titulo": "Prueba laptop",
@@ -184,14 +253,14 @@ class SistemaEspeTestCase(unittest.TestCase):
         service.config["TESTING"] = True
         client = service.test_client()
 
-        registered = client.post("/api/users/register", json={
-            "nombre": "Cuenta de prueba",
-            "identificacion": "TEST-MS1",
-            "correo": "test-ms1@espe.edu.ec",
-            "password": "Prueba123*",
-            "rol": "administrador"
-        })
-        self.assertEqual(registered.status_code, 201)
+        self.register_and_verify(
+            client,
+            nombre="Cuenta de prueba",
+            identificacion="TEST-MS1",
+            correo="test-ms1@espe.edu.ec",
+            password="Prueba123*",
+            extra={"rol": "administrador"},
+        )
 
         login = client.post("/api/users/login", json={
             "correo": "test-ms1@espe.edu.ec",
@@ -230,13 +299,13 @@ class SistemaEspeTestCase(unittest.TestCase):
         reports = app_module.create_microservice_app("reports").test_client()
         cases = app_module.create_microservice_app("cases").test_client()
 
-        registered = accounts.post("/api/users/register", json={
-            "nombre": "Persona de prueba",
-            "identificacion": "TEST-FLOW",
-            "correo": "test-flow@espe.edu.ec",
-            "password": "Prueba123*"
-        })
-        self.assertEqual(registered.status_code, 201)
+        self.register_and_verify(
+            accounts,
+            nombre="Persona de prueba",
+            identificacion="TEST-FLOW",
+            correo="test-flow@espe.edu.ec",
+            password="Prueba123*",
+        )
         community_token = accounts.post("/api/users/login", json={
             "correo": "test-flow@espe.edu.ec",
             "password": "Prueba123*"
@@ -311,6 +380,15 @@ class PostgreSQLIntegrationTest(unittest.TestCase):
         })
         self.assertEqual(registration.status_code, 201)
         self.assertGreater(registration.get_json()["user_id"], 0)
+
+        with app.app_context():
+            db = app_module.get_db()
+            user = db.execute("SELECT id, nombre FROM users WHERE correo=?", (email,)).fetchone()
+            code = app_module.issue_otp_for_user(db, user["id"], email, user["nombre"])
+            db.commit()
+
+        verify = self.client.post("/api/users/verify", json={"correo": email, "codigo": code})
+        self.assertEqual(verify.status_code, 200)
 
         login = self.client.post("/api/users/login", json={
             "correo": email,

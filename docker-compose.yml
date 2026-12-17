@@ -1,4 +1,4 @@
-services:
+﻿services:
   postgres:
     image: postgres:16-alpine
     environment:
@@ -16,6 +16,12 @@ services:
       retries: 12
       start_period: 5s
 
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:8025:8025"
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:1025:1025"
+
   web:
     build: .
     command: python -m backend.app
@@ -27,6 +33,11 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       HOST: 0.0.0.0
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      OTP_PEPPER: ${OTP_PEPPER:?Set OTP_PEPPER in .env}
+      JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-30}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@espe.edu.ec}
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?Set INITIAL_ADMIN_PASSWORD in .env}
       INITIAL_SECURITY_PASSWORD: ${INITIAL_SECURITY_PASSWORD:?Set INITIAL_SECURITY_PASSWORD in .env}
     ports:
@@ -36,6 +47,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   accounts:
     build: .
@@ -48,6 +61,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   reports:
     build: .

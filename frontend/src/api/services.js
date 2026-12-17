@@ -3,6 +3,8 @@ import { request } from './client.js';
 // MS1 · Cuentas: registro, autenticación, roles y administración (RF-01, RF-02, RF-016, RF-017, RF-018)
 export const cuentas = {
   registrar: datos => request('/api/users/register', { method: 'POST', body: datos }),
+  verificarCorreo: (correo, codigo) => request('/api/users/verify', { method: 'POST', body: { correo, codigo } }),
+  reenviarCodigo: correo => request('/api/users/resend-code', { method: 'POST', body: { correo } }),
   iniciarSesion: (correo, password) => request('/api/users/login', { method: 'POST', body: { correo, password } }),
   listarUsuarios: () => request('/api/admin/users'),
   cambiarRol: (userId, rol) => request(`/api/users/${userId}/role`, { method: 'POST', body: { rol } }),
@@ -10,6 +12,7 @@ export const cuentas = {
   reportesGestion: () => request('/api/admin/reports'),
   auditoria: () => request('/api/audit')
 };
+
 
 // MS2 · Reportes: categorías, registro y búsqueda de objetos (RF-03, RF-04, RF-05)
 export const reportes = {

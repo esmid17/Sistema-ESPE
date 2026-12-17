@@ -8,7 +8,6 @@ import { CommunityShell } from '../components/AuthShell.jsx';
 
 const VACIO = { nombre: '', identificacion: '', correo: '', password: '', confirmar: '' };
 
-// Registro de cuentas de la comunidad universitaria (RF-01). Las cuentas nuevas reciben el rol "comunidad".
 export default function Registro() {
   const { isAuthenticated, user } = useAuth();
   const toast = useToast();
@@ -17,6 +16,9 @@ export default function Registro() {
   const [form, setForm] = useState(VACIO);
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
+  const [correoPendiente, setCorreoPendiente] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [verificando, setVerificando] = useState(false);
 
   if (isAuthenticated) return <Navigate to={homeForRole(user.rol)} replace />;
 
@@ -45,8 +47,8 @@ export default function Registro() {
         correo,
         password: form.password
       });
-      toast.success('Cuenta creada correctamente.');
-      navigate('/login', { replace: true, state: { ...location.state, registrado: true, correo } });
+      toast.success('Cuenta creada. Revisa tu bandeja de correo para obtener el código de 6 dígitos.');
+      setCorreoPendiente(correo);
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -54,12 +56,70 @@ export default function Registro() {
     }
   }
 
+  async function confirmarCodigo(event) {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(codigo.trim())) {
+      toast.error('Ingresa el código numérico de 6 dígitos.');
+      return;
+    }
+    setVerificando(true);
+    try {
+      await cuentas.verificarCorreo(correoPendiente, codigo.trim());
+      toast.success('Correo verificado. Ya puedes iniciar sesión.');
+      navigate('/login', { replace: true, state: { ...location.state, registrado: true, correo: correoPendiente } });
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setVerificando(false);
+    }
+  }
+
+  async function reenviar() {
+    setVerificando(true);
+    try {
+      await cuentas.reenviarCodigo(correoPendiente);
+      toast.success('Se envió un nuevo código de 6 dígitos.');
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setVerificando(false);
+    }
+  }
+
   const error = campo => errores[campo] && <small className="error-text">{errores[campo]}</small>;
+
+  if (correoPendiente) {
+    return (
+      <CommunityShell>
+        <h2>Verificación de correo</h2>
+        <div className="callout callout-info">
+          Enviamos un código de 6 dígitos a <strong>{correoPendiente}</strong>. Expira en 10 minutos.
+        </div>
+        <form onSubmit={confirmarCodigo} noValidate>
+          <Field label="Código de verificación (6 dígitos)" htmlFor="codigo" required>
+            <input id="codigo" name="codigo" inputMode="numeric" maxLength={6} value={codigo}
+              onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="123456" autoFocus />
+          </Field>
+          <div className="form-actions">
+            <button className="btn btn-primary btn-block" type="submit" disabled={verificando}>
+              {verificando ? 'Verificando…' : 'Verificar cuenta'}
+            </button>
+          </div>
+        </form>
+        <p className="auth-switch">
+          ¿No recibiste el código?{' '}
+          <button type="button" className="link-more" onClick={reenviar} disabled={verificando}>
+            Reenviar código
+          </button>
+        </p>
+      </CommunityShell>
+    );
+  }
 
   return (
     <CommunityShell>
       <h2>Crear cuenta</h2>
-      <p className="muted">Usa tu correo institucional. Necesitas una cuenta para acceder al sistema.</p>
+      <p className="muted">Usa tu correo institucional. Necesitas verificarlo para acceder al sistema.</p>
       <form onSubmit={crear} noValidate>
         <Field label="Nombres completos" htmlFor="nombre" required>
           <input id="nombre" name="nombre" value={form.nombre} onChange={cambiar} autoComplete="name"
