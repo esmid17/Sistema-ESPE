@@ -1,22 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { casos, reportes } from '../api/services.js';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatearFecha } from '../constants.js';
-import { EmptyState, Field, PageHeader, Spinner, StatusBadge } from '../components/ui.jsx';
-import Logo from '../components/Logo.jsx';
+import { EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui.jsx';
+import { Constancia, EvidenciaPrivada, FormCustodia, FormEntrega, RevisionReclamo } from '../components/staff/AccionesCaso.jsx';
 
 const SECCIONES = {
   reclamaciones: { titulo: 'Revisión de reclamaciones', subtitulo: 'Compara las evidencias privadas y verifica la identidad del reclamante antes de decidir.' },
   custodia: { titulo: 'Recepción y custodia', subtitulo: 'Registra la recepción física, ubicación y custodio de los hallazgos, y cada traslado posterior.' },
   entregas: { titulo: 'Entregas y constancias', subtitulo: 'Solo se entregan objetos con reclamación aprobada y bajo custodia activa.' }
-};
-
-const ahoraLocal = () => {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
 };
 
 // Panel del personal de Seguridad (RF-010 a RF-015). La sección activa viene de la navegación lateral.
@@ -72,41 +65,19 @@ export default function PanelSeguridad() {
 }
 
 function Reclamaciones({ claims, onChange }) {
-  const toast = useToast();
   const [filtro, setFiltro] = useState('en_revision');
   const [texto, setTexto] = useState('');
   const [seleccion, setSeleccion] = useState(null);
-  const [checks, setChecks] = useState({ identidad: false, evidencias: false });
   const [custodia, setCustodia] = useState(null);
-  const [guardando, setGuardando] = useState(false);
 
   const lista = claims.filter(c => (!filtro || c.estado === filtro) &&
     `${c.id} ${c.report_id} ${c.report_titulo} ${c.reclamante} ${c.reclamante_identificacion}`.toLowerCase().includes(texto.toLowerCase()));
   const actual = claims.find(c => c.id === seleccion) || null;
 
   useEffect(() => {
-    setChecks({ identidad: false, evidencias: false });
     setCustodia(null);
     if (actual) casos.seguimiento(actual.report_id).then(t => setCustodia(t.custody[0] || false)).catch(() => setCustodia(false));
   }, [actual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function decidir(estado) {
-    if (estado === 'aprobada' && !(checks.identidad && checks.evidencias)) {
-      toast.error('Para aprobar debes confirmar la verificación de identidad y de evidencias privadas.');
-      return;
-    }
-    if (estado === 'rechazada' && !window.confirm(`¿Rechazar la reclamación ${actual.id}?`)) return;
-    setGuardando(true);
-    try {
-      await casos.revisar(actual.id, estado);
-      toast.success(`Reclamación ${actual.id}: ${estado.replace('_', ' ')}.`);
-      await onChange();
-    } catch (e) {
-      toast.error(e.message);
-    } finally {
-      setGuardando(false);
-    }
-  }
 
   return (
     <div className="master-detail">
@@ -138,7 +109,10 @@ function Reclamaciones({ claims, onChange }) {
       <section className="panel">
         {!actual ? <EmptyState title="Selecciona una reclamación">Revisa las evidencias privadas y verifica la identidad del reclamante antes de decidir.</EmptyState> : (
           <>
-            <h2 className="section-title">Detalles del reporte y custodia</h2>
+            <div className="row-between">
+              <h2 className="section-title">Detalles del reporte y custodia</h2>
+              <Link className="btn btn-secondary btn-sm" to={`/panel/casos/${actual.report_id}`}>Ver caso completo</Link>
+            </div>
             <dl className="details-grid">
               <dt>Código objeto</dt><dd className="mono">{actual.report_id}</dd>
               <dt>Objeto</dt><dd>{actual.report_titulo}</dd>
@@ -156,32 +130,10 @@ function Reclamaciones({ claims, onChange }) {
               <dt>Motivo</dt><dd>{actual.motivo}</dd>
               <dt>Evidencia descrita</dt><dd className="private-text">{actual.descripcion}</dd>
               <dt>Serie / identificador</dt><dd className="mono">{actual.identificador || '—'}</dd>
+              <dt>Archivo de evidencia</dt><dd><EvidenciaPrivada key={actual.id} claim={actual} /></dd>
             </dl>
 
-            {actual.estado === 'en_revision' ? (
-              <div className="private-box">
-                <h3 className="mini-title">Comprobación de titularidad (política 3.2)</h3>
-                <label className="check">
-                  <input type="checkbox" checked={checks.identidad} onChange={e => setChecks(c => ({ ...c, identidad: e.target.checked }))} />
-                  Verifiqué presencialmente la identidad del reclamante con su documento.
-                </label>
-                <label className="check">
-                  <input type="checkbox" checked={checks.evidencias} onChange={e => setChecks(c => ({ ...c, evidencias: e.target.checked }))} />
-                  Las evidencias privadas coinciden con el objeto bajo custodia.
-                </label>
-                <div className="form-actions">
-                  <button className="btn btn-danger" type="button" disabled={guardando} onClick={() => decidir('rechazada')}>Rechazar</button>
-                  <button className="btn btn-primary" type="button" disabled={guardando || !(checks.identidad && checks.evidencias)} onClick={() => decidir('aprobada')}>Aprobar reclamación</button>
-                </div>
-              </div>
-            ) : (
-              <div className="form-actions">
-                <span className="muted">Decisión registrada el {formatearFecha(actual.reviewed_at, true)}.</span>
-                {actual.report_estado !== 'devuelto' && (
-                  <button className="btn btn-secondary" type="button" disabled={guardando} onClick={() => decidir('en_revision')}>Volver a revisión</button>
-                )}
-              </div>
-            )}
+            <RevisionReclamo key={`${actual.id}-${actual.estado}`} claim={actual} onDone={onChange} />
           </>
         )}
       </section>
@@ -190,14 +142,10 @@ function Reclamaciones({ claims, onChange }) {
 }
 
 function Custodia({ hallazgos, onChange }) {
-  const toast = useToast();
-  const { user } = useAuth();
   const [params] = useSearchParams();
   const [texto, setTexto] = useState('');
   const [reportId, setReportId] = useState(params.get('objeto') || '');
   const [historial, setHistorial] = useState(null);
-  const [form, setForm] = useState({ ubicacion: '', custodio: user.identificacion, fecha_recepcion: ahoraLocal(), observaciones: '' });
-  const [guardando, setGuardando] = useState(false);
 
   const activos = hallazgos.filter(h => h.estado !== 'devuelto' &&
     `${h.id} ${h.titulo} ${h.zona}`.toLowerCase().includes(texto.toLowerCase()));
@@ -210,27 +158,7 @@ function Custodia({ hallazgos, onChange }) {
 
   useEffect(() => { if (reportId) cargarHistorial(reportId); }, [reportId, cargarHistorial]);
 
-  async function registrar(e) {
-    e.preventDefault();
-    if (!form.ubicacion.trim() || !form.custodio.trim()) { toast.error('Ubicación y custodio son obligatorios.'); return; }
-    setGuardando(true);
-    try {
-      await casos.registrarCustodia(reportId, {
-        ubicacion: form.ubicacion.trim(),
-        custodio: form.custodio.trim(),
-        fecha_recepcion: form.fecha_recepcion.length === 16 ? `${form.fecha_recepcion}:00` : form.fecha_recepcion,
-        observaciones: form.observaciones.trim()
-      });
-      toast.success(historial?.length ? 'Traslado registrado.' : 'Recepción y custodia registradas.');
-      setForm(f => ({ ...f, ubicacion: '', observaciones: '', fecha_recepcion: ahoraLocal() }));
-      cargarHistorial(reportId);
-      await onChange();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setGuardando(false);
-    }
-  }
+  const registrado = async () => { cargarHistorial(reportId); await onChange(); };
 
   return (
     <div className="master-detail">
@@ -256,29 +184,12 @@ function Custodia({ hallazgos, onChange }) {
       <section className="panel">
         {!actual ? <EmptyState title="Selecciona un objeto encontrado">Registra su recepción física o cualquier traslado posterior.</EmptyState> : (
           <>
-            <h2 className="section-title">{historial?.length ? 'Registrar traslado / cambio de custodio' : 'Registrar recepción física'}</h2>
-            <p><strong>{actual.titulo}</strong> <span className="mono muted">({actual.id})</span></p>
-            <form onSubmit={registrar}>
-              <div className="field-row">
-                <Field label="Ubicación física" htmlFor="c-ubicacion" required hint="Ej.: Garita principal · Estante B3 · Casillero 12">
-                  <input id="c-ubicacion" value={form.ubicacion} required onChange={e => setForm(f => ({ ...f, ubicacion: e.target.value }))} />
-                </Field>
-                <Field label="Custodio responsable" htmlFor="c-custodio" required hint="Código o identificación del custodio.">
-                  <input id="c-custodio" value={form.custodio} required onChange={e => setForm(f => ({ ...f, custodio: e.target.value }))} />
-                </Field>
-              </div>
-              <Field label="Fecha y hora" htmlFor="c-fecha" required>
-                <input id="c-fecha" type="datetime-local" value={form.fecha_recepcion} max={ahoraLocal()} required
-                  onChange={e => setForm(f => ({ ...f, fecha_recepcion: e.target.value }))} />
-              </Field>
-              <Field label="Observaciones" htmlFor="c-obs">
-                <textarea id="c-obs" rows={2} value={form.observaciones} onChange={e => setForm(f => ({ ...f, observaciones: e.target.value }))}
-                  placeholder="Estado del objeto, quién lo entregó, motivo del traslado…" />
-              </Field>
-              <div className="form-actions">
-                <button className="btn btn-primary" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Registrar'}</button>
-              </div>
-            </form>
+            <div className="row-between">
+              <h2 className="section-title">{historial?.length ? 'Registrar traslado / cambio de custodio' : 'Registrar recepción física'}</h2>
+              <Link className="btn btn-secondary btn-sm" to={`/panel/casos/${actual.id}`}>Ver caso completo</Link>
+            </div>
+            <p><strong>{actual.titulo}</strong> <span className="mono muted">({actual.id})</span> <StatusBadge estado={actual.estado} /></p>
+            <FormCustodia key={actual.id} reportId={actual.id} esTraslado={!!historial?.length} onDone={registrado} />
 
             <h3 className="mini-title">Historial de custodia</h3>
             {historial === null ? <Spinner /> : historial.length ? (
@@ -300,44 +211,18 @@ function Custodia({ hallazgos, onChange }) {
 }
 
 function Entrega({ claims, onChange }) {
-  const toast = useToast();
-  const { user } = useAuth();
   const aprobadas = claims.filter(c => c.estado === 'aprobada' && c.report_estado !== 'devuelto');
   const [seleccion, setSeleccion] = useState(null);
   const [custodia, setCustodia] = useState(null);
-  const [form, setForm] = useState({ receptor_nombre: '', receptor_identificacion: '', observaciones: '' });
-  const [confirmado, setConfirmado] = useState(false);
-  const [guardando, setGuardando] = useState(false);
   const [constancia, setConstancia] = useState(null);
   const actual = aprobadas.find(c => c.id === seleccion);
 
   useEffect(() => {
-    setConfirmado(false);
     setCustodia(null);
-    if (!actual) return;
-    setForm({ receptor_nombre: actual.reclamante, receptor_identificacion: actual.reclamante_identificacion, observaciones: '' });
-    casos.seguimiento(actual.report_id).then(t => setCustodia(t.custody[0] || false)).catch(() => setCustodia(false));
+    if (actual) casos.seguimiento(actual.report_id).then(t => setCustodia(t.custody[0] || false)).catch(() => setCustodia(false));
   }, [actual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function entregar(e) {
-    e.preventDefault();
-    setGuardando(true);
-    try {
-      const res = await casos.entregar({ report_id: actual.report_id, claim_id: actual.id, ...form });
-      setConstancia({
-        id: res.id, fecha: new Date().toISOString(), objeto: actual.report_titulo, reportId: actual.report_id,
-        categoria: actual.categoria, claimId: actual.id, ubicacion: custodia?.ubicacion, entregadoPor: user.nombre,
-        entregadoPorId: user.identificacion, ...form
-      });
-      toast.success('Entrega registrada y constancia generada.');
-      setSeleccion(null);
-      await onChange();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setGuardando(false);
-    }
-  }
+  const entregado = async datos => { setConstancia(datos); setSeleccion(null); await onChange(); };
 
   if (constancia) return <Constancia data={constancia} onClose={() => setConstancia(null)} />;
 
@@ -363,7 +248,10 @@ function Entrega({ claims, onChange }) {
       <section className="panel">
         {!actual ? <EmptyState title="Selecciona una reclamación aprobada" /> : (
           <>
-            <h2 className="section-title">Registrar entrega física</h2>
+            <div className="row-between">
+              <h2 className="section-title">Registrar entrega física</h2>
+              <Link className="btn btn-secondary btn-sm" to={`/panel/casos/${actual.report_id}`}>Ver caso completo</Link>
+            </div>
             <dl className="details-grid">
               <dt>Objeto</dt><dd>{actual.report_titulo} <span className="mono muted">({actual.report_id})</span></dd>
               <dt>Reclamación</dt><dd className="mono">{actual.id}</dd>
@@ -372,68 +260,13 @@ function Entrega({ claims, onChange }) {
             </dl>
             {custodia === false && (
               <div className="callout callout-error">
-                El objeto no está registrado bajo custodia. Registra primero su recepción en <Link to={`/panel/seguridad/custodia?objeto=${actual.report_id}`}>Recepción y custodia</Link> (RF-014).
+                El objeto no está registrado bajo custodia. Registra primero su recepción en <Link to={`/panel/casos/${actual.report_id}`}>la vista del caso</Link> (RF-014).
               </div>
             )}
-            <form onSubmit={entregar}>
-              <div className="field-row">
-                <Field label="Nombre del receptor" htmlFor="e-nombre" required>
-                  <input id="e-nombre" required value={form.receptor_nombre} onChange={e => setForm(f => ({ ...f, receptor_nombre: e.target.value }))} />
-                </Field>
-                <Field label="Identificación del receptor" htmlFor="e-id" required>
-                  <input id="e-id" required value={form.receptor_identificacion} onChange={e => setForm(f => ({ ...f, receptor_identificacion: e.target.value }))} />
-                </Field>
-              </div>
-              <Field label="Observaciones" htmlFor="e-obs">
-                <textarea id="e-obs" rows={2} value={form.observaciones} onChange={e => setForm(f => ({ ...f, observaciones: e.target.value }))} />
-              </Field>
-              <label className="check">
-                <input type="checkbox" checked={confirmado} onChange={e => setConfirmado(e.target.checked)} />
-                Confirmo que el objeto fue entregado físicamente a la persona verificada.
-              </label>
-              <div className="form-actions">
-                <button className="btn btn-primary" type="submit" disabled={!confirmado || guardando || !custodia}>
-                  {guardando ? 'Registrando…' : 'Registrar entrega y generar constancia'}
-                </button>
-              </div>
-            </form>
+            <FormEntrega key={actual.id} claim={actual} custodia={custodia} onDone={entregado} />
           </>
         )}
       </section>
     </div>
-  );
-}
-
-function Constancia({ data, onClose }) {
-  return (
-    <section className="panel constancia">
-      <header className="constancia-head">
-        <Logo className="constancia-logo" />
-        <div>
-          <strong>Sistema de Gestión de Objetos Perdidos y Encontrados</strong>
-          <p>Constancia generada por el personal de Seguridad</p>
-        </div>
-      </header>
-      <h2>Acta digital de devolución</h2>
-      <p className="code-display">{data.id}</p>
-      <dl className="details-grid">
-        <dt>Fecha y hora</dt><dd>{formatearFecha(data.fecha, true)}</dd>
-        <dt>Objeto</dt><dd>{data.objeto} ({data.reportId})</dd>
-        <dt>Categoría</dt><dd>{data.categoria}</dd>
-        <dt>Reclamación aprobada</dt><dd>{data.claimId}</dd>
-        <dt>Última ubicación</dt><dd>{data.ubicacion || '—'}</dd>
-        <dt>Receptor</dt><dd>{data.receptor_nombre} · {data.receptor_identificacion}</dd>
-        <dt>Entregado por</dt><dd>{data.entregadoPor} ({data.entregadoPorId})</dd>
-        <dt>Observaciones</dt><dd>{data.observaciones || '—'}</dd>
-      </dl>
-      <div className="signatures">
-        <div><span />Firma del receptor</div>
-        <div><span />Firma del responsable de Seguridad</div>
-      </div>
-      <div className="form-actions no-print">
-        <button className="btn btn-secondary" type="button" onClick={onClose}>Volver</button>
-        <button className="btn btn-primary" type="button" onClick={() => window.print()}>Imprimir constancia</button>
-      </div>
-    </section>
   );
 }

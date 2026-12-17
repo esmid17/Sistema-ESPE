@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { casos } from '../api/services.js';
 import { ESTADOS_RECLAMO, formatearFecha } from '../constants.js';
 import { PageHeader, Spinner, StatusBadge } from '../components/ui.jsx';
 
 // Construye una línea de tiempo con todos los eventos del caso (RF-08).
-function eventosDe(data) {
+export function eventosDe(data) {
   const registro = { fecha: data.report.created_at, titulo: 'Reporte registrado', detalle: `Código ${data.report.id}`, tono: 'blue' };
   const eventos = [];
   [...data.custody].reverse().forEach((c, i) => eventos.push({
@@ -27,8 +27,8 @@ function eventosDe(data) {
   return [registro, ...eventos.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))];
 }
 
-export default function Seguimiento({ staff = false }) {
-  const base = staff ? '/panel/seguimiento' : '/seguimiento';
+// Seguimiento para la comunidad. El personal usa la vista del caso (/panel/casos/:id).
+export default function Seguimiento() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [codigo, setCodigo] = useState(id || '');
@@ -36,24 +36,38 @@ export default function Seguimiento({ staff = false }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
+  const actualizar = useCallback(() => {
+    if (!id) return Promise.resolve();
+    return casos.seguimiento(id).then(d => { setData(d); setError(null); }).catch(e => setError(e.message));
+  }, [id]);
+
   useEffect(() => {
     setCodigo(id || '');
     setData(null);
     setError(null);
     if (!id) return;
     setCargando(true);
-    casos.seguimiento(id).then(setData).catch(e => setError(e.message)).finally(() => setCargando(false));
-  }, [id]);
+    actualizar().finally(() => setCargando(false));
+  }, [id, actualizar]);
+
+  // Mantiene el estado al día: se vuelve a consultar al regresar a la pestaña y cada 30 s.
+  useEffect(() => {
+    if (!id) return undefined;
+    const alVolver = () => { if (document.visibilityState === 'visible') actualizar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    const intervalo = setInterval(alVolver, 30000);
+    return () => { document.removeEventListener('visibilitychange', alVolver); clearInterval(intervalo); };
+  }, [id, actualizar]);
 
   const consultar = e => {
     e.preventDefault();
     const valor = codigo.trim().toUpperCase();
-    if (valor) navigate(`${base}/${encodeURIComponent(valor)}`);
+    if (valor) navigate(`/seguimiento/${encodeURIComponent(valor)}`);
   };
 
   return (
     <>
-      <PageHeader icon={staff ? undefined : '◉'} title={staff ? 'Seguimiento de casos' : 'Seguimiento del caso'}
+      <PageHeader icon="◉" title="Seguimiento del caso"
         subtitle="Consulta el estado de un reporte con su código (OBJ-…)." />
 
       <div className="dashboard-grid">
@@ -75,7 +89,10 @@ export default function Seguimiento({ staff = false }) {
                   <p className="mono muted">{data.report.id}</p>
                   <h2>{data.report.titulo}</h2>
                 </div>
-                <StatusBadge estado={data.report.estado} />
+                <span className="row-between">
+                  <StatusBadge estado={data.report.estado} />
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={actualizar} title="Volver a consultar el estado">↻ Actualizar</button>
+                </span>
               </div>
               <ol className="timeline">
                 {eventosDe(data).map((ev, i) => (
@@ -86,7 +103,7 @@ export default function Seguimiento({ staff = false }) {
                   </li>
                 ))}
               </ol>
-              {!staff && <Link className="btn btn-secondary" to={`/objetos/${data.report.id}`}>Ver detalle del objeto</Link>}
+              <Link className="btn btn-secondary" to={`/objetos/${data.report.id}`}>Ver detalle del objeto</Link>
             </div>
           )}
         </section>
@@ -96,9 +113,8 @@ export default function Seguimiento({ staff = false }) {
           <dl className="glossary">
             <dt><StatusBadge estado="nuevo" /></dt><dd>Reporte registrado y activo, a la espera de coincidencias.</dd>
             <dt><StatusBadge estado="bajo_custodia" /></dt><dd>Seguridad recibió el objeto y registró su ubicación y custodio.</dd>
-            <dt><StatusBadge estado="en_revision" /></dt><dd>Hay una reclamación en evaluación por Seguridad.</dd>
+            <dt><StatusBadge estado="en_revision" /></dt><dd>Hay una reclamación en evaluación por Seguridad. Si se rechaza, el objeto vuelve a su estado anterior.</dd>
             <dt><StatusBadge estado="aprobada" /></dt><dd>La titularidad fue verificada; la entrega se coordina en garita.</dd>
-            <dt><StatusBadge estado="rechazada" /></dt><dd>La reclamación no pudo comprobarse.</dd>
             <dt><StatusBadge estado="devuelto" /></dt><dd>Entrega física confirmada con constancia.</dd>
           </dl>
         </aside>

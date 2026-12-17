@@ -1,4 +1,5 @@
 import csv
+import io
 import os
 import shutil
 import tempfile
@@ -23,6 +24,9 @@ class SistemaEspeTestCase(unittest.TestCase):
         self.original_database_url = app_module.DATABASE_URL
         self.original_use_postgres = app_module.USE_POSTGRES
         self.original_metrics_dir = app_module.METRICS_DIR
+        self.original_upload_dir = app_module.UPLOAD_DIR
+        app_module.UPLOAD_DIR = os.path.join(self.temp_dir.name, "evidencias")
+        os.makedirs(app_module.UPLOAD_DIR)
         app_module.DATABASE = os.path.join(self.temp_dir.name, "espe.db")
         app_module.DATABASE_URL = ""
         app_module.USE_POSTGRES = False
@@ -46,6 +50,7 @@ class SistemaEspeTestCase(unittest.TestCase):
         app_module.DATABASE_URL = self.original_database_url
         app_module.USE_POSTGRES = self.original_use_postgres
         app_module.METRICS_DIR = self.original_metrics_dir
+        app_module.UPLOAD_DIR = self.original_upload_dir
         self.temp_dir.cleanup()
 
     def login(self, correo="seguridad@espe.edu.ec", password=TEST_SECURITY_PASSWORD):
@@ -109,6 +114,132 @@ class SistemaEspeTestCase(unittest.TestCase):
         tracking = self.client.get(f"/api/reports/{report_id}/tracking")
         self.assertEqual(tracking.status_code, 200)
         self.assertEqual(tracking.get_json()["report"]["estado"], "devuelto")
+
+    def test_report_state_follows_custody_and_claims(self):
+        headers = self.auth_headers(self.login())
+        report_id = self.client.post("/api/reports", headers=headers, json={
+            "tipo": "encontrado", "categoria": "Otros", "titulo": "Prueba estados",
+            "fecha": "2026-12-07", "zona": "Biblioteca", "descripcion": "Objeto de prueba"
+        }).get_json()["id"]
+
+        def estado():
+            return self.client.get(f"/api/reports/{report_id}").get_json()["estado"]
+
+        self.assertEqual(estado(), "nuevo")
+        self.client.post(f"/api/reports/{report_id}/custody", headers=headers, json={"ubicacion": "Garita", "custodio": "SEG001"})
+        self.assertEqual(estado(), "bajo_custodia")
+
+        rechazo = self.client.post("/api/claims", headers=headers, json={
+            "report_id": report_id, "motivo": "Propio", "descripcion": "Prueba"}).get_json()["id"]
+        self.assertEqual(estado(), "en_revision")
+        review = self.client.post(f"/api/claims/{rechazo}/review", headers=headers, json={"estado": "rechazada"})
+        self.assertEqual(review.get_json()["report_estado"], "bajo_custodia")
+
+        aprobado = self.client.post("/api/claims", headers=headers, json={
+            "report_id": report_id, "motivo": "Propio", "descripcion": "Prueba"}).get_json()["id"]
+        self.client.post(f"/api/claims/{aprobado}/review", headers=headers, json={"estado": "aprobada"})
+        # Un traslado posterior no debe borrar la reclamación aprobada.
+        self.client.post(f"/api/reports/{report_id}/custody", headers=headers, json={"ubicacion": "Bodega", "custodio": "SEG001"})
+        self.assertEqual(estado(), "aprobada")
+
+    def register_and_login(self, sufijo):
+        datos = {"nombre": f"Usuario {sufijo}", "identificacion": f"ID-{sufijo}",
+                 "correo": f"{sufijo.lower()}@espe.edu.ec", "password": "Prueba123*"}
+        self.assertEqual(self.client.post("/api/users/register", json=datos).status_code, 201)
+        return self.auth_headers(self.login(datos["correo"], "Prueba123*"))
+
+    def found_report(self, headers):
+        return self.client.post("/api/reports", headers=headers, json={
+            "tipo": "encontrado", "categoria": "Otros", "titulo": "Objeto de reglas",
+            "fecha": "2026-12-07", "zona": "Biblioteca", "descripcion": "Prueba de reglas"
+        }).get_json()["id"]
+
+    def test_session_token_is_signed_and_expires(self):
+        token = self.login()
+        self.assertNotEqual(token, "SEG001")
+        # La cédula ya no sirve como credencial, ni un token alterado.
+        self.assertEqual(self.client.get("/api/claims", headers=self.auth_headers("SEG001")).status_code, 401)
+        self.assertEqual(self.client.get("/api/claims", headers=self.auth_headers(token[:-2] + "xx")).status_code, 401)
+        self.assertEqual(self.client.get("/api/claims", headers=self.auth_headers(token)).status_code, 200)
+        original = app_module.TOKEN_MAX_AGE_SECONDS
+        app_module.TOKEN_MAX_AGE_SECONDS = -1
+        try:
+            expired = self.client.get("/api/claims", headers=self.auth_headers(token))
+            self.assertEqual(expired.status_code, 401)
+            self.assertIn("expiró", expired.get_json()["error"])
+        finally:
+            app_module.TOKEN_MAX_AGE_SECONDS = original
+
+    def test_only_security_reviews_holds_and_delivers(self):
+        security = self.auth_headers(self.login())
+        report_id = self.found_report(security)
+        claim_id = self.client.post("/api/claims", headers=security, json={
+            "report_id": report_id, "motivo": "Propio", "descripcion": "Prueba"}).get_json()["id"]
+        admin = self.admin_headers()
+        self.assertEqual(self.client.post(f"/api/claims/{claim_id}/review", headers=admin, json={"estado": "aprobada"}).status_code, 403)
+        self.assertEqual(self.client.post(f"/api/reports/{report_id}/custody", headers=admin, json={"ubicacion": "X", "custodio": "Y"}).status_code, 403)
+        self.assertEqual(self.client.post("/api/deliveries", headers=admin, json={
+            "report_id": report_id, "claim_id": claim_id, "receptor_nombre": "A", "receptor_identificacion": "B"}).status_code, 403)
+
+    def test_claim_and_custody_rules(self):
+        security = self.auth_headers(self.login())
+        alumno = self.register_and_login("ALUMNO1")
+        otro = self.register_and_login("ALUMNO2")
+        lost_id = self.client.post("/api/reports", headers=alumno, json={
+            "tipo": "perdido", "categoria": "Otros", "titulo": "Perdido", "fecha": "2026-12-07",
+            "zona": "Biblioteca", "descripcion": "Prueba"}).get_json()["id"]
+        self.assertEqual(self.client.post("/api/claims", headers=otro, json={
+            "report_id": lost_id, "motivo": "Propio", "descripcion": "Prueba"}).status_code, 409)
+        self.assertEqual(self.client.post(f"/api/reports/{lost_id}/custody", headers=security, json={
+            "ubicacion": "Garita", "custodio": "SEG001"}).status_code, 409)
+
+        report_id = self.found_report(security)
+        reclamo = {"report_id": report_id, "motivo": "Propio", "descripcion": "Prueba"}
+        primero = self.client.post("/api/claims", headers=alumno, json=reclamo).get_json()["id"]
+        self.assertEqual(self.client.post("/api/claims", headers=alumno, json=reclamo).status_code, 409)
+        segundo = self.client.post("/api/claims", headers=otro, json=reclamo).get_json()["id"]
+        self.assertEqual(self.client.post(f"/api/claims/{primero}/review", headers=security, json={"estado": "aprobada"}).status_code, 200)
+        self.assertEqual(self.client.post(f"/api/claims/{segundo}/review", headers=security, json={"estado": "aprobada"}).status_code, 409)
+        self.assertEqual(self.client.post("/api/claims", headers=self.register_and_login("ALUMNO3"), json=reclamo).status_code, 409)
+
+        self.client.post(f"/api/reports/{report_id}/custody", headers=security, json={"ubicacion": "Garita", "custodio": "SEG001"})
+        entrega = {"report_id": report_id, "claim_id": primero, "receptor_nombre": "A", "receptor_identificacion": "B"}
+        self.assertEqual(self.client.post("/api/deliveries", headers=security, json=entrega).status_code, 201)
+        self.assertEqual(self.client.post(f"/api/claims/{primero}/review", headers=security, json={"estado": "en_revision"}).status_code, 409)
+        self.assertEqual(self.client.post(f"/api/reports/{report_id}/custody", headers=security, json={"ubicacion": "X", "custodio": "Y"}).status_code, 409)
+
+    def test_private_evidence_is_validated_and_visible_only_to_owner_and_security(self):
+        security = self.auth_headers(self.login())
+        alumno = self.register_and_login("DUENO")
+        otro = self.register_and_login("AJENO")
+        report_id = self.found_report(security)
+        claim_id = self.client.post("/api/claims", headers=alumno, json={
+            "report_id": report_id, "motivo": "Propio", "descripcion": "Prueba"}).get_json()["id"]
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+
+        def subir(headers, contenido, nombre):
+            return self.client.post(f"/api/claims/{claim_id}/evidence", headers=headers,
+                                    data={"file": (io.BytesIO(contenido), nombre)}, content_type="multipart/form-data")
+
+        self.assertEqual(subir(alumno, b"no es imagen", "foto.png").status_code, 400)
+        self.assertEqual(subir(alumno, png + b"0" * (2 * 1024 * 1024), "foto.png").status_code, 400)
+        self.assertEqual(subir(otro, png, "foto.png").status_code, 403)
+        self.assertEqual(subir(alumno, png, "foto.png").status_code, 201)
+
+        listado = self.client.get("/api/claims", headers=security).get_json()
+        self.assertTrue(next(c for c in listado if c["id"] == claim_id)["tiene_evidencia"])
+        self.assertNotIn("evidencia", listado[0])
+        url = f"/api/claims/{claim_id}/evidence"
+        descarga = self.client.get(url, headers=security)
+        self.assertEqual(descarga.status_code, 200)
+        self.assertEqual(descarga.data, png)
+        self.assertEqual(descarga.mimetype, "image/png")
+        descarga.close()
+        propia = self.client.get(url, headers=alumno)
+        self.assertEqual(propia.status_code, 200)
+        propia.close()
+        self.assertEqual(self.client.get(url, headers=otro).status_code, 403)
+        self.assertEqual(self.client.get(url, headers=self.admin_headers()).status_code, 403)
 
     def test_metrics_session_is_saved_in_speckit_csv_format(self):
         response = self.client.post("/api/metrics/sessions", headers=self.admin_headers(), json={

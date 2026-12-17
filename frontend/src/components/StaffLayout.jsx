@@ -6,25 +6,27 @@ import Logo from './Logo.jsx';
 
 const MENU = {
   seguridad: [
+    { grupo: 'Casos', items: [
+      { to: '/panel/casos', label: 'Reportes y casos', icon: '◉' }
+    ] },
     { grupo: 'Operación', items: [
       { to: '/panel/seguridad/reclamaciones', label: 'Revisión de reclamaciones', icon: '⚑' },
       { to: '/panel/seguridad/custodia', label: 'Recepción y custodia', icon: '▣' },
       { to: '/panel/seguridad/entregas', label: 'Entregas y constancias', icon: '✓' }
     ] },
-    { grupo: 'Registro y consulta', items: [
-      { to: '/panel/seguridad/registrar', label: 'Registrar hallazgo', icon: '＋' },
-      { to: '/panel/seguimiento', label: 'Seguimiento de casos', icon: '◉' }
+    { grupo: 'Registro', items: [
+      { to: '/panel/seguridad/registrar', label: 'Registrar hallazgo', icon: '＋' }
     ] }
   ],
   administrador: [
     { grupo: 'Gestión', items: [
-      { to: '/panel/admin/indicadores', label: 'Reportes de gestión', icon: '▤' },
+      { to: '/panel/casos', label: 'Reportes y casos', icon: '◉' },
+      { to: '/panel/admin/indicadores', label: 'Indicadores de gestión', icon: '▤' },
       { to: '/panel/admin/usuarios', label: 'Usuarios y roles', icon: '♙' },
       { to: '/panel/admin/categorias', label: 'Categorías', icon: '▦' }
     ] },
     { grupo: 'Control', items: [
-      { to: '/panel/admin/auditoria', label: 'Auditoría', icon: '🧾' },
-      { to: '/panel/seguimiento', label: 'Seguimiento de casos', icon: '◉' }
+      { to: '/panel/admin/auditoria', label: 'Auditoría', icon: '🧾' }
     ] }
   ]
 };

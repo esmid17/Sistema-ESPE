@@ -1,4 +1,4 @@
-import { request } from './client.js';
+import { request, requestBlob } from './client.js';
 
 // MS1 · Cuentas: registro, autenticación, roles y administración (RF-01, RF-02, RF-016, RF-017, RF-018)
 export const cuentas = {
@@ -28,6 +28,7 @@ export const casos = {
     form.append('file', archivo);
     return request(`/api/claims/${encodeURIComponent(claimId)}/evidence`, { method: 'POST', body: form });
   },
+  verEvidencia: claimId => requestBlob(`/api/claims/${encodeURIComponent(claimId)}/evidence`),
   listarReclamaciones: () => request('/api/claims'),
   revisar: (claimId, estado) => request(`/api/claims/${encodeURIComponent(claimId)}/review`, { method: 'POST', body: { estado } }),
   registrarCustodia: (reportId, datos) => request(`/api/reports/${encodeURIComponent(reportId)}/custody`, { method: 'POST', body: datos }),

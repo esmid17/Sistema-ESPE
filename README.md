@@ -66,7 +66,8 @@ repositorios. Si el puerto PostgreSQL `5432` está ocupado o bloqueado localment
 El backend expone una API para completar la configuración del proyecto, calificar los factores
 COCOMO, registrar sesiones SDD y consultar resúmenes o estimaciones. Requiere iniciar sesión con
 un usuario de rol administrador; envía el token de `/api/users/login` como
-`Authorization: Bearer <token>`.
+`Authorization: Bearer <token>`. El token está firmado con `SECRET_KEY` y caduca a las 8 horas
+(configurable con `TOKEN_MAX_AGE_SECONDS`); al cambiar `SECRET_KEY` se cierran todas las sesiones.
 
 El equipo está configurado con 2 integrantes según los datos proporcionados. La tarifa
 `costo_hora_humano` permanece en 0; actualízala si se deben estimar costos humanos.

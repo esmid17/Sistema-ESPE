@@ -21,7 +21,7 @@ export default function RegistrarObjeto({ staff = false }) {
   const toast = useToast();
   const { categorias } = useCategorias();
   const [form, setForm] = useState(() => inicial(staff ? 'encontrado' : params.get('tipo')));
-  const verObjeto = r => (staff ? `/panel/seguimiento/${encodeURIComponent(r.id)}` : `/objetos/${encodeURIComponent(r.id)}`);
+  const verObjeto = r => (staff ? `/panel/casos/${encodeURIComponent(r.id)}` : `/objetos/${encodeURIComponent(r.id)}`);
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState(null);
@@ -88,7 +88,7 @@ export default function RegistrarObjeto({ staff = false }) {
           <div className="form-actions">
             <button className="btn btn-secondary" type="button" onClick={() => { setResultado(null); setForm(inicial(resultado.tipo)); }}>Registrar otro</button>
             {staff
-              ? <Link className="btn btn-primary" to={`/panel/seguridad/custodia?objeto=${resultado.id}`}>Registrar recepción y custodia</Link>
+              ? <Link className="btn btn-primary" to={`/panel/casos/${resultado.id}`}>Abrir el caso y registrar la recepción</Link>
               : <Link className="btn btn-primary" to={`/objetos/${resultado.id}`}>Ver mi reporte</Link>}
           </div>
         </section>

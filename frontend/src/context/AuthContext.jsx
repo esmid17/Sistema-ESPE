@@ -28,8 +28,9 @@ export function AuthProvider({ children }) {
     if (rolesPermitidos && !rolesPermitidos.includes(result.user.rol)) {
       throw new RolNoPermitidoError(result.user.rol);
     }
-    writeSession(result);
-    setSession(result);
+    const nueva = { ...result, expires_at: Date.now() + (result.expires_in || 0) * 1000 };
+    writeSession(nueva);
+    setSession(nueva);
     return result.user;
   }, []);
 
@@ -37,6 +38,13 @@ export function AuthProvider({ children }) {
     writeSession(null);
     setSession(null);
   }, []);
+
+  // La sesión se cierra sola cuando caduca el token firmado que entrega el backend.
+  useEffect(() => {
+    if (!session?.expires_at) return undefined;
+    const timer = setTimeout(logout, Math.max(0, session.expires_at - Date.now()));
+    return () => clearTimeout(timer);
+  }, [session, logout]);
 
   // Si el backend rechaza el token (cuenta desactivada, sesión inválida) se cierra la sesión local.
   useEffect(() => {
@@ -60,7 +68,7 @@ export const useAuth = () => useContext(AuthContext);
 
 // Página de inicio de cada rol (RF-02: funcionalidades restringidas por rol).
 export const homeForRole = rol => ({
-  seguridad: '/panel/seguridad/reclamaciones',
-  administrador: '/panel/admin/indicadores',
+  seguridad: '/panel/casos',
+  administrador: '/panel/casos',
   comunidad: '/'
 }[rol] || '/');

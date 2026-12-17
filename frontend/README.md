@@ -80,7 +80,8 @@ Esta separación es de la interfaz; el backend sigue validando el rol en cada ll
 | `/panel/admin/usuarios` | Administrador | Usuarios y roles | RF-017 | 07 |
 | `/panel/admin/categorias` | Administrador | Categorías | RF-017 | 07 |
 | `/panel/admin/auditoria` | Administrador | Eventos de auditoría | RF-016 | 07 |
-| `/panel/seguimiento/:id` | Ambos | Seguimiento de casos | RF-08 | 05 |
+| `/panel/casos` | Ambos (inicio del panel) | Tablero con todos los reportes, conteo por estado y filtros | RF-04, RF-018 | 05 |
+| `/panel/casos/:id` | Ambos | Caso: datos, línea de tiempo y, para Seguridad, recepción/traslado, revisión y entrega en la misma vista; el administrador solo consulta | RF-08, RF-010 a RF-015 | 05, 06 |
 
 ## Controles de seguridad y privacidad aplicados en la interfaz
 
@@ -91,6 +92,8 @@ Esta separación es de la interfaz; el backend sigue validando el rol en cada ll
 - Aprobar una reclamación exige confirmar la verificación presencial de identidad y de las
   evidencias privadas (política 3.2). Las coincidencias se presentan como pistas, no como
   autorización de entrega.
+- El estado de un objeto se calcula a partir de sus hechos (entrega, reclamaciones, custodia): un traslado no borra
+  una reclamación aprobada y un reclamo rechazado devuelve el objeto a su estado anterior.
 - La entrega solo se habilita con reclamación aprobada y objeto bajo custodia activa (RF-014) y
   exige confirmar la entrega física; se genera un acta imprimible (RF-015).
 - Las evidencias se validan antes de enviarse: JPG, PNG o PDF de hasta 2 MB (política 3.4).

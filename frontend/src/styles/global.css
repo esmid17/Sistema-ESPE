@@ -411,11 +411,42 @@ textarea { resize: vertical; }
 a.kpi { text-decoration: none; color: inherit; transition: transform .1s, box-shadow .1s; }
 a.kpi:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(17,45,71,.12); }
 
+/* ---------- Reportes y casos del personal ---------- */
+.accent-teal { border-top-color: var(--teal-600); }
+.accent-gray { border-top-color: #9aa5b1; }
+.tl-gray::before { background: #9aa5b1 !important; }
+.kpi-grid-6 { grid-template-columns: repeat(6, 1fr); }
+button.kpi { text-align: left; font: inherit; cursor: pointer; transition: transform .1s, box-shadow .1s; }
+button.kpi:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(17,45,71,.12); }
+button.kpi.active { background: var(--verde-100); outline: 2px solid var(--verde-700); }
+.toolbar-wrap input[type="search"] { flex: 1 1 260px; }
+.toolbar-wrap select { flex: 0 1 200px; }
+.table-clickable tbody tr { cursor: pointer; }
+.table-clickable tbody tr:hover, .table-clickable tbody tr:focus { background: var(--verde-100); outline: none; }
+.small { font-size: 12.5px; margin: 10px 0 0; }
+.case-badges { display: flex; gap: 6px; margin: 8px 0 0; }
+.case-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.case-main > .panel + .panel, .case-side > .panel + .panel, .case-side > .callout + .panel { margin-top: 20px; }
+.case-side > .callout { margin-top: 0; }
+.claim-card { border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+.claim-card .details-grid { margin: 10px 0 0; }
+.select-item {
+  display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none;
+  background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px;
+}
+.select-item:hover { border-color: var(--verde-600); }
+
+/* ---------- Evidencia privada ---------- */
+.evidence-view { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.evidence-view img { max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid var(--borde); display: block; }
+
 /* ---------- Responsive (RNF-04) ---------- */
 @media (max-width: 1100px) {
   .system-name, .brand-divider { display: none; }
   .steps { grid-template-columns: repeat(3, 1fr); }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid-6 { grid-template-columns: repeat(3, 1fr); }
+  .case-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   .menu-toggle { display: block; }

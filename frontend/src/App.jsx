@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import PortalLayout from './components/PortalLayout.jsx';
 import StaffLayout from './components/StaffLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -12,12 +12,19 @@ import Seguimiento from './pages/Seguimiento.jsx';
 import PanelSeguridad from './pages/PanelSeguridad.jsx';
 import Administracion from './pages/Administracion.jsx';
 import StaffLogin from './pages/staff/StaffLogin.jsx';
+import Reportes from './pages/staff/Reportes.jsx';
+import Caso from './pages/staff/Caso.jsx';
 import NoEncontrado from './pages/NoEncontrado.jsx';
 import { useAuth, homeForRole } from './context/AuthContext.jsx';
 
 function StaffHome() {
   const { user } = useAuth();
   return <Navigate to={homeForRole(user.rol)} replace />;
+}
+
+function SeguimientoAnterior() {
+  const { id } = useParams();
+  return <Navigate to={id ? `/panel/casos/${id}` : '/panel/casos'} replace />;
 }
 
 export default function App() {
@@ -45,8 +52,10 @@ export default function App() {
       <Route path="panel/login" element={<StaffLogin />} />
       <Route path="panel" element={<StaffLayout />}>
         <Route index element={<StaffHome />} />
-        <Route path="seguimiento" element={<Seguimiento staff />} />
-        <Route path="seguimiento/:id" element={<Seguimiento staff />} />
+        <Route path="casos" element={<Reportes />} />
+        <Route path="casos/:id" element={<Caso />} />
+        <Route path="seguimiento" element={<SeguimientoAnterior />} />
+        <Route path="seguimiento/:id" element={<SeguimientoAnterior />} />
         {/* Seguridad verifica titularidad, custodia y entregas; la administración no aprueba reclamaciones (política 3.7). */}
         <Route element={<ProtectedRoute roles={['seguridad']} loginPath="/panel/login" />}>
           <Route path="seguridad/registrar" element={<RegistrarObjeto staff />} />

@@ -9,10 +9,10 @@ import uuid
 from datetime import datetime
 from functools import wraps
 
-from flask import Flask, g, jsonify, request, send_from_directory
+from flask import Flask, current_app, g, jsonify, request, send_from_directory
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
-from werkzeug.utils import secure_filename
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend", "dist")
@@ -322,6 +322,18 @@ def audit(usuario, evento, resultado, user_id=None):
     db.commit()
 
 
+TOKEN_MAX_AGE_SECONDS = int(os.environ.get("TOKEN_MAX_AGE_SECONDS", 8 * 3600))
+
+
+def token_serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="espe-sesion")
+
+
+def issue_token(user):
+    """Token de sesión firmado con SECRET_KEY: identifica al usuario por su id interno y caduca."""
+    return token_serializer().dumps({"uid": user["id"]})
+
+
 def require_auth(roles=None):
     def decorator(fn):
         @wraps(fn)
@@ -329,8 +341,13 @@ def require_auth(roles=None):
             value = request.headers.get("Authorization", "")
             if not value.startswith("Bearer "):
                 return jsonify(error="Autenticación requerida"), 401
-            user_id = value.replace("Bearer ", "", 1)
-            user = get_db().execute("SELECT * FROM users WHERE identificacion=? AND active=TRUE", (user_id,)).fetchone()
+            try:
+                payload = token_serializer().loads(value[len("Bearer "):], max_age=TOKEN_MAX_AGE_SECONDS)
+            except SignatureExpired:
+                return jsonify(error="La sesión expiró. Inicia sesión nuevamente."), 401
+            except BadSignature:
+                return jsonify(error="Sesión inválida"), 401
+            user = get_db().execute("SELECT * FROM users WHERE id=? AND active=TRUE", (payload.get("uid"),)).fetchone()
             if not user:
                 return jsonify(error="Credenciales inválidas"), 401
             if roles and user["rol"] not in roles:
@@ -398,7 +415,7 @@ def login():
         audit(correo or "desconocido", "Inicio de sesión", "Rechazado")
         return jsonify(error="Correo o contraseña incorrectos"), 401
     audit(user["correo"], "Inicio de sesión", "Exitoso", user["id"])
-    return jsonify(token=user["identificacion"], user={k:user[k] for k in ("id","nombre","identificacion","correo","rol","verified")})
+    return jsonify(token=issue_token(user), expires_in=TOKEN_MAX_AGE_SECONDS, user={k:user[k] for k in ("id","nombre","identificacion","correo","rol","verified")})
 
 
 @app.get("/api/categories")
@@ -459,6 +476,27 @@ def get_report(report_id):
     return jsonify(row_dict(row))
 
 
+def refresh_report_state(db, report_id):
+    """Recalcula el estado del objeto a partir de sus hechos (entrega, reclamaciones y custodia).
+
+    Así una acción posterior (p. ej. un traslado de custodia) no borra una reclamación aprobada
+    o en revisión, y un reclamo rechazado devuelve el objeto a su estado anterior.
+    """
+    report_id = report_id.upper()
+    if db.execute("SELECT 1 FROM deliveries WHERE report_id=?", (report_id,)).fetchone():
+        estado = "devuelto"
+    elif db.execute("SELECT 1 FROM claims WHERE report_id=? AND estado='en_revision'", (report_id,)).fetchone():
+        estado = "en_revision"
+    elif db.execute("SELECT 1 FROM claims WHERE report_id=? AND estado='aprobada'", (report_id,)).fetchone():
+        estado = "aprobada"
+    elif db.execute("SELECT 1 FROM custody WHERE report_id=? AND active=TRUE", (report_id,)).fetchone():
+        estado = "bajo_custodia"
+    else:
+        estado = "nuevo"
+    db.execute("UPDATE reports SET estado=? WHERE id=?", (estado, report_id))
+    return estado
+
+
 @app.post("/api/claims")
 @require_auth(["comunidad", "seguridad", "administrador"])
 def create_claim():
@@ -469,20 +507,29 @@ def create_claim():
     if not report_id or not motivo or not descripcion:
         return jsonify(error="Complete el objeto, motivo y descripción"), 400
     db = get_db()
-    if not db.execute("SELECT id FROM reports WHERE id=?", (report_id,)).fetchone():
+    report = db.execute("SELECT id,tipo,estado FROM reports WHERE id=?", (report_id,)).fetchone()
+    if not report:
         return jsonify(error="Reporte no encontrado"), 404
-    evidence = None
+    if report["tipo"] != "encontrado":
+        return jsonify(error="Solo se pueden reclamar objetos encontrados"), 409
+    if report["estado"] == "devuelto":
+        return jsonify(error="El objeto ya fue devuelto a su propietario"), 409
+    if db.execute("SELECT 1 FROM claims WHERE report_id=? AND estado='aprobada'", (report_id,)).fetchone():
+        return jsonify(error="El objeto ya tiene una reclamación aprobada"), 409
+    if db.execute("SELECT 1 FROM claims WHERE report_id=? AND user_id=? AND estado='en_revision'",
+                  (report_id, g.current_user["id"])).fetchone():
+        return jsonify(error="Ya tienes una reclamación en revisión para este objeto"), 409
     claim_id = f"REC-{uuid.uuid4().hex[:8].upper()}"
     db.execute("INSERT INTO claims(id,report_id,user_id,motivo,descripcion,identificador,estado,created_at) VALUES(?,?,?,?,?,?,?,?)",
                (claim_id, report_id, g.current_user["id"], motivo, descripcion, data.get("identificador", ""), "en_revision", datetime.now().isoformat(timespec="seconds")))
-    db.execute("UPDATE reports SET estado='en_revision' WHERE id=?", (report_id,))
+    refresh_report_state(db, report_id)
     db.commit()
     audit(g.current_user["correo"], f"Presentación de reclamación {claim_id}", "En evaluación", g.current_user["id"])
     return jsonify(id=claim_id, estado="en_revision", message="Reclamación enviada"), 201
 
 
 @app.post("/api/claims/<claim_id>/review")
-@require_auth(["seguridad", "administrador"])
+@require_auth(["seguridad"])
 def review_claim(claim_id):
     data = request.get_json(silent=True) or {}
     estado = data.get("estado")
@@ -492,35 +539,46 @@ def review_claim(claim_id):
     claim = db.execute("SELECT * FROM claims WHERE id=?", (claim_id.upper(),)).fetchone()
     if not claim:
         return jsonify(error="Reclamación no encontrada"), 404
+    if db.execute("SELECT 1 FROM deliveries WHERE report_id=?", (claim["report_id"],)).fetchone():
+        return jsonify(error="El objeto ya fue devuelto; la reclamación no puede modificarse"), 409
+    if estado == "aprobada" and db.execute(
+            "SELECT 1 FROM claims WHERE report_id=? AND estado='aprobada' AND id<>?",
+            (claim["report_id"], claim["id"])).fetchone():
+        return jsonify(error="Ya hay otra reclamación aprobada para este objeto"), 409
     now = datetime.now().isoformat(timespec="seconds")
     db.execute("UPDATE claims SET estado=?,reviewed_by=?,reviewed_at=? WHERE id=?",
                (estado, g.current_user["id"], now, claim_id.upper()))
-    db.execute("UPDATE reports SET estado=? WHERE id=?", (estado, claim["report_id"]))
+    report_estado = refresh_report_state(db, claim["report_id"])
     db.commit()
     audit(g.current_user["correo"], f"Revisión de reclamación {claim_id}", estado, g.current_user["id"])
-    return jsonify(id=claim_id.upper(), estado=estado)
+    return jsonify(id=claim_id.upper(), estado=estado, report_estado=report_estado)
 
 
 @app.post("/api/reports/<report_id>/custody")
-@require_auth(["seguridad", "administrador"])
+@require_auth(["seguridad"])
 def register_custody(report_id):
     data = request.get_json(silent=True) or {}
     if not data.get("ubicacion") or not data.get("custodio"):
         return jsonify(error="Ubicación y custodio son obligatorios"), 400
     db = get_db()
-    if not db.execute("SELECT id FROM reports WHERE id=?", (report_id.upper(),)).fetchone():
+    report = db.execute("SELECT id,tipo,estado FROM reports WHERE id=?", (report_id.upper(),)).fetchone()
+    if not report:
         return jsonify(error="Reporte no encontrado"), 404
+    if report["tipo"] != "encontrado":
+        return jsonify(error="Solo los objetos encontrados pueden quedar bajo custodia"), 409
+    if report["estado"] == "devuelto":
+        return jsonify(error="El objeto ya fue devuelto a su propietario"), 409
     db.execute("UPDATE custody SET active=FALSE WHERE report_id=?", (report_id.upper(),))
     db.execute("INSERT INTO custody(report_id,ubicacion,custodio,fecha_recepcion,observaciones,active) VALUES(?,?,?,?,?,TRUE)",
                (report_id.upper(), data["ubicacion"], data["custodio"], data.get("fecha_recepcion", datetime.now().isoformat(timespec="seconds")), data.get("observaciones", "")))
-    db.execute("UPDATE reports SET estado='bajo_custodia' WHERE id=?", (report_id.upper(),))
+    refresh_report_state(db, report_id)
     db.commit()
     audit(g.current_user["correo"], f"Recepción y custodia de {report_id}", "Registrado", g.current_user["id"])
     return jsonify(message="Custodia registrada", report_id=report_id.upper()), 201
 
 
 @app.post("/api/deliveries")
-@require_auth(["seguridad", "administrador"])
+@require_auth(["seguridad"])
 def deliver():
     data = request.get_json(silent=True) or {}
     required = ("report_id", "claim_id", "receptor_nombre", "receptor_identificacion")
@@ -533,12 +591,14 @@ def deliver():
         return jsonify(error="La reclamación debe estar aprobada"), 409
     if not custody:
         return jsonify(error="El objeto no está disponible bajo custodia"), 409
+    if db.execute("SELECT 1 FROM deliveries WHERE report_id=?", (data["report_id"].upper(),)).fetchone():
+        return jsonify(error="El objeto ya fue entregado"), 409
     delivery_id = f"ENT-{uuid.uuid4().hex[:8].upper()}"
     now = datetime.now().isoformat(timespec="seconds")
     db.execute("INSERT INTO deliveries(id,report_id,claim_id,entregado_por,receptor_nombre,receptor_identificacion,observaciones,created_at) VALUES(?,?,?,?,?,?,?,?)",
                (delivery_id, data["report_id"].upper(), claim["id"], g.current_user["id"], data["receptor_nombre"], data["receptor_identificacion"], data.get("observaciones", ""), now))
     db.execute("UPDATE custody SET active=FALSE WHERE report_id=?", (data["report_id"].upper(),))
-    db.execute("UPDATE reports SET estado='devuelto' WHERE id=?", (data["report_id"].upper(),))
+    refresh_report_state(db, data["report_id"])
     db.commit()
     audit(g.current_user["correo"], f"Entrega física {delivery_id}", "Devuelto", g.current_user["id"])
     return jsonify(id=delivery_id, message="Entrega registrada y constancia generada"), 201
@@ -598,7 +658,7 @@ def admin_users():
 def list_claims():
     rows = get_db().execute("""
         SELECT claims.id,claims.report_id,claims.motivo,claims.descripcion,claims.identificador,
-               claims.estado,claims.created_at,claims.reviewed_at,
+               claims.estado,claims.created_at,claims.reviewed_at,claims.evidencia,
                reports.titulo AS report_titulo,reports.categoria,reports.zona,reports.estado AS report_estado,
                users.nombre AS reclamante,users.identificacion AS reclamante_identificacion
         FROM claims
@@ -606,7 +666,12 @@ def list_claims():
         JOIN users ON users.id=claims.user_id
         ORDER BY claims.created_at DESC
     """).fetchall()
-    return jsonify([row_dict(row) for row in rows])
+    result = []
+    for row in rows:
+        item = row_dict(row)
+        item["tiene_evidencia"] = bool(item.pop("evidencia"))  # no se expone la ruta del archivo
+        result.append(item)
+    return jsonify(result)
 
 
 @app.get("/api/metrics/config")
@@ -1026,33 +1091,60 @@ def create_category():
     return jsonify(message="Categoría creada"), 201
 
 
+EVIDENCE_MAX_BYTES = 2 * 1024 * 1024  # política 3.4
+EVIDENCE_SIGNATURES = {".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",), ".png": (b"\x89PNG\r\n\x1a\n",), ".pdf": (b"%PDF-",)}
+
+
 @app.post("/api/claims/<claim_id>/evidence")
-@require_auth(["comunidad", "seguridad", "administrador"])
+@require_auth(["comunidad", "seguridad"])
 def upload_evidence(claim_id):
+    db = get_db()
+    claim = db.execute("SELECT id,user_id,estado FROM claims WHERE id=?", (claim_id.upper(),)).fetchone()
+    if not claim:
+        return jsonify(error="Reclamación no encontrada"), 404
+    if claim["user_id"] != g.current_user["id"] and g.current_user["rol"] != "seguridad":
+        return jsonify(error="No autorizado para adjuntar evidencia a esta reclamación"), 403
+    if claim["estado"] != "en_revision":
+        return jsonify(error="Solo se puede adjuntar evidencia a una reclamación en revisión"), 409
     if "file" not in request.files:
         return jsonify(error="Debe adjuntar una evidencia"), 400
     file = request.files["file"]
     if not file.filename:
         return jsonify(error="Archivo vacío"), 400
-    allowed = {".jpg", ".jpeg", ".png", ".pdf"}
     extension = os.path.splitext(file.filename)[1].lower()
-    if extension not in allowed:
+    if extension not in EVIDENCE_SIGNATURES:
         return jsonify(error="Solo se permiten JPG, PNG o PDF"), 400
-    filename = f"{claim_id.upper()}-{uuid.uuid4().hex}{secure_filename(extension)}"
-    path = os.path.join(UPLOAD_DIR, filename)
-    file.save(path)
-    db = get_db()
-    claim = db.execute("SELECT id,user_id FROM claims WHERE id=?", (claim_id.upper(),)).fetchone()
-    if not claim:
-        os.remove(path)
-        return jsonify(error="Reclamación no encontrada"), 404
-    if claim["user_id"] != g.current_user["id"] and g.current_user["rol"] not in ("seguridad", "administrador"):
-        os.remove(path)
-        return jsonify(error="No autorizado para adjuntar evidencia a esta reclamación"), 403
-    db.execute("UPDATE claims SET evidencia=? WHERE id=?", (filename, claim_id.upper()))
+    content = file.read(EVIDENCE_MAX_BYTES + 1)
+    if len(content) > EVIDENCE_MAX_BYTES:
+        return jsonify(error="La evidencia no puede superar 2 MB"), 400
+    if not content.startswith(EVIDENCE_SIGNATURES[extension]):
+        return jsonify(error="El contenido del archivo no corresponde a su extensión"), 400
+    # La extensión ya viene de la lista permitida.
+    filename = f"{claim['id']}-{uuid.uuid4().hex}{extension}"
+    with open(os.path.join(UPLOAD_DIR, filename), "wb") as handle:
+        handle.write(content)
+    db.execute("UPDATE claims SET evidencia=? WHERE id=?", (filename, claim["id"]))
     db.commit()
-    audit(g.current_user["correo"], f"Carga de evidencia privada {claim_id}", "Guardada", g.current_user["id"])
-    return jsonify(filename=filename, message="Evidencia almacenada de forma privada"), 201
+    audit(g.current_user["correo"], f"Carga de evidencia privada {claim['id']}", "Guardada", g.current_user["id"])
+    return jsonify(message="Evidencia almacenada de forma privada"), 201
+
+
+@app.get("/api/claims/<claim_id>/evidence")
+@require_auth(["comunidad", "seguridad"])
+def download_evidence(claim_id):
+    """Evidencia privada: solo la ve el personal de Seguridad que verifica y el propio reclamante."""
+    claim = get_db().execute("SELECT id,user_id,evidencia FROM claims WHERE id=?", (claim_id.upper(),)).fetchone()
+    if not claim:
+        return jsonify(error="Reclamación no encontrada"), 404
+    if claim["user_id"] != g.current_user["id"] and g.current_user["rol"] != "seguridad":
+        return jsonify(error="No autorizado para ver esta evidencia"), 403
+    if not claim["evidencia"]:
+        return jsonify(error="La reclamación no tiene evidencia adjunta"), 404
+    audit(g.current_user["correo"], f"Consulta de evidencia privada {claim['id']}", "Consultada", g.current_user["id"])
+    response = send_from_directory(UPLOAD_DIR, claim["evidencia"], max_age=0)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.get("/api/health")
@@ -1071,7 +1163,7 @@ MICROSERVICE_ENDPOINTS = {
     },
     "cases": {
         "create_claim", "list_claims", "review_claim", "register_custody", "deliver",
-        "tracking", "upload_evidence",
+        "tracking", "upload_evidence", "download_evidence",
     },
 }
 

@@ -3,9 +3,15 @@
 const SESSION_KEY = 'espe_session';
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
+// Una sesión sin fecha de caducidad (formato anterior) o ya vencida se descarta.
 export function readSession() {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY));
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY));
+    if (session && (!session.expires_at || Date.now() >= session.expires_at)) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return session;
   } catch {
     return null;
   }
@@ -21,6 +27,23 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+// Descarga un archivo protegido (p. ej. una evidencia privada) con la sesión actual.
+export async function requestBlob(path) {
+  const session = readSession();
+  let response;
+  try {
+    response = await fetch(BASE_URL + path, { headers: session?.token ? { Authorization: `Bearer ${session.token}` } : {} });
+  } catch {
+    throw new ApiError('No se pudo conectar con el servidor.', 0);
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 && session) window.dispatchEvent(new Event('espe:unauthorized'));
+    throw new ApiError(data.error || `Error ${response.status}`, response.status);
+  }
+  return response.blob();
 }
 
 export async function request(path, { method = 'GET', body, query } = {}) {
